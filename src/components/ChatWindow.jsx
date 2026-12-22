@@ -1,42 +1,75 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { X } from "lucide-react";
 import MessageList from "./MessageList";
 import ChatInput from "./ChatInput";
 
-const placeholderReply = async () => "...";
+const placeholderReply = async () => ({ assistantText: "...", widgets: [] });
+
+const SUGGESTIONS = ["Help me find a club", "What events might I like?", "How do I join a club?"];
 
 function ChatWindow({ onClose, onSend = placeholderReply })
 {
 	const [messages, setMessages] = useState([]);
+	const [draft, setDraft] = useState("");
 	const [busy, setBusy] = useState(false);
+	const request = useRef(null);
 
 	const send = async (text) =>
 	{
 		const history = [...messages, { role: "user", text }];
+		const controller = new AbortController();
+		request.current = controller;
 		setMessages(history);
+		setDraft("");
 		setBusy(true);
 		let reply;
 		try
 		{
-			reply = await onSend(history);
+			const { assistantText, widgets } = await onSend(
+				history.map(({ role, text }) => ({ role, content: text })),
+				{ signal: controller.signal },
+			);
+			reply = { text: assistantText, widgets };
 		}
-		catch
+		catch (error)
 		{
-			reply = "Couldn't get a reply. Try sending again.";
+			reply = {
+				text: error instanceof Error
+					? error.message
+					: "Couldn't get a reply. Try sending again.",
+			};
 		}
-		setMessages([...history, { role: "assistant", text: reply }]);
+		if (controller.signal.aborted) return;
+		setMessages([...history, { role: "assistant", ...reply }]);
+		setBusy(false);
+	};
+
+	// Takes back the unanswered message and returns it to the composer for editing.
+	const stop = () =>
+	{
+		request.current.abort();
+		const { text } = messages.at(-1);
+		setMessages(messages.slice(0, -1));
+		setDraft((current) => (current.trim() ? `${text}\n${current}` : text));
 		setBusy(false);
 	};
 
 	return (
 		<div className="flex h-full flex-col">
 			<header className="flex justify-end p-3">
-				<button type="button" onClick={onClose} aria-label="Close chat" className="rounded-full bg-[#2E2E2E] p-2 text-[#E9E5DD] hover:bg-[#4A4A4A]">
+				<button type="button" onClick={onClose} aria-label="Close chat" className="grid size-11 place-items-center rounded-full bg-[#2E2E2E] text-[#E9E5DD] hover:bg-[#4A4A4A]">
 					<X size={18} strokeWidth={1.5} />
 				</button>
 			</header>
-			<MessageList messages={messages} />
-			<ChatInput onSend={send} disabled={busy} />
+			<MessageList messages={messages} busy={busy} onAsk={send} />
+			<ChatInput
+				value={draft}
+				onChange={setDraft}
+				onSend={send}
+				onStop={stop}
+				busy={busy}
+				suggestions={messages.length === 0 && !draft ? SUGGESTIONS : []}
+			/>
 		</div>
 	);
 }

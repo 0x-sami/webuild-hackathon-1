@@ -20,7 +20,7 @@ function jsonResponse(response, status, body, corsHeaders = {}) {
 }
 
 function allowedOrigins(env) {
-  return (env.ASSISTANT_ALLOWED_ORIGINS ?? "http://localhost:5173")
+  return (env.ASSISTANT_ALLOWED_ORIGINS ?? "http://localhost:5173,http://127.0.0.1:5173")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
@@ -114,7 +114,7 @@ export function createAssistantServer({
 
       const messages = buildChatMessages(payload, assistantPrompt());
       const rawOutput = await complete(messages, env);
-      const answer = parseAssistantOutput(rawOutput);
+      const answer = parseAssistantOutput(rawOutput, payload.context);
       jsonResponse(response, 200, { version: 1, ...answer }, corsHeaders ?? {});
     } catch (error) {
       const providerFailure =

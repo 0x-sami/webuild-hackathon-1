@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Screens big enough to show the app as a phone; short landscape phones stay full height. */
+@custom-variant framed (@media (min-width: 640px) and (min-height: 600px));
+
 :root {
   font-family: "DM Sans", "Avenir Next", Avenir, sans-serif;
   color: #242820;
@@ -18,7 +21,7 @@
 
 body {
   min-width: 320px;
-  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   background: #e9ebe5;
 }
@@ -428,10 +431,7 @@ a:focus-visible {
   display: flex;
   width: fit-content;
   gap: 4px;
-  padding: 14px;
-  border: 1px solid #e9ebe3;
-  border-radius: 4px 13px 13px;
-  background: #fff;
+  padding: 6px 2px;
 }
 
 .typing-indicator span {

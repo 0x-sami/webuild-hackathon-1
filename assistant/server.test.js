@@ -54,6 +54,7 @@ test("serves a stateless chat response and exact-origin CORS headers", async () 
       version: 1,
       assistantText: "Welcome!",
       actions: [],
+      widgets: [],
     });
   });
 });

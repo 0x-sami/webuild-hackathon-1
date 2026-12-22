@@ -34,7 +34,7 @@ export async function completeChat(messages, env, fetchImpl = fetch) {
         ...(models.length > 1 ? { models } : {}),
         messages,
         temperature: 0.3,
-        max_tokens: 1200,
+        max_tokens: 2500,
       }),
       signal: AbortSignal.timeout(30_000),
     });

@@ -23,7 +23,7 @@ The assistant service is deployed independently from Vite. Its environment varia
 | --- | --- | --- |
 | `ASSISTANT_HOST` | No | Bind address; defaults to `127.0.0.1`. Set an appropriate interface for your deployment. |
 | `ASSISTANT_PORT` | No | Port; defaults to `8787`. |
-| `ASSISTANT_ALLOWED_ORIGINS` | No | Comma-separated exact browser origins. Defaults to local Vite origin. |
+| `ASSISTANT_ALLOWED_ORIGINS` | No | Comma-separated exact browser origins. Defaults to the local Vite origins (`localhost` and `127.0.0.1` on port 5173). |
 | `OPENROUTER_API_KEY` | Yes for chat | Server-only OpenRouter API key. Never expose this to Vite or the browser. |
 | `OPENROUTER_MODEL` | No | Primary OpenRouter model ID. Defaults to `deepseek/deepseek-chat`. |
 | `OPENROUTER_FALLBACK_MODELS` | No | Comma-separated fallback model IDs in priority order. |
@@ -53,23 +53,34 @@ The API accepts version 1 requests at `POST /api/v1/chat`. Production requires a
 
 `messages` contains up to 20 user/assistant turns; the latest must be a user turn. `context` is optional and its fields are kept separate: `clubSummary` is a string, and `userData` is bounded JSON supplied only by the owning app after authorization. The frontend integration may expose `window.clubhubAssistant.getAccessToken()`, `getClubSummary()`, and `getAssistantUserData()`; the latter should only return data the user has authorized for this use. No summary, userdata, or history is fabricated by the assistant.
 
-Responses have `{ "version": 1, "assistantText": "...", "actions": [] }`. The service validates suggested actions against a small allowlist. It does not persist requests or log conversation/context contents. Request bodies and context fields have size and shape limits.
+Responses have `{ "version": 1, "assistantText": "...", "actions": [], "widgets": [] }`. The service validates suggested actions against a small allowlist. It does not persist requests or log conversation/context contents. Request bodies and context fields have size and shape limits.
 
-For a chat component whose `onSend` callback expects a string response, use the `askLea` helper:
+`assistantText` may contain simple Markdown, which the chat renders; raw HTML and images are not rendered.
+
+Pass `sendAssistantMessage` to the chat component:
 
 ```jsx
-import { askLea } from "./assistantApi.js";
+import { sendAssistantMessage } from "./assistantApi";
 
-<DynamicIsland onSend={askLea} />
+<DynamicIsland onSend={sendAssistantMessage} />
 ```
 
-Pass the full conversation as `{ role: "user" | "assistant", content: string }` turns, ending with a user message. `askLea(messages)` resolves to the assistant's text. If your component also renders action intents, use `sendAssistantMessage(messages)` instead; it resolves to `{ assistantText, actions }`.
+It takes the conversation as `{ role: "user" | "assistant", content: string }` turns, ending with a user message, and resolves to `{ assistantText, actions, widgets }`.
+
+## Widgets
+
+Lea can show clubs and events as cards below its answer. Each widget has the shape `{ "type": "widget", "name": "...", "payload": { ... } }`:
+
+| Name | Payload | Item fields (only `title` is required) |
+| --- | --- | --- |
+| `club_list` | `{ "clubs": [...] }` | `title`, `description`, `details` |
+| `event_list` | `{ "events": [...] }` | `title`, `description`, `date`, `time`, `location`, `clubName`, `details` |
+
+The service drops unknown widgets and fields, and any item whose title does not appear in the request's `clubSummary` or `userData`. **No cards appear until the app supplies that context.** To add a widget, define it in `WIDGET_SCHEMAS` (`assistant/response.js`), describe it in `assistant/prompts.js`, and add its component to `RENDERERS` (`src/components/ChatWidget.jsx`).
 
 ## Actions and deferred integrations
 
 The assistant can suggest navigation to club/event areas, finding clubs/events, joining a club, or registering for an event. This repository does not yet have those screens, search services, or authenticated mutation APIs. The UI therefore renders only recognized suggestions and clearly reports that these actions are not connected; it does not navigate to nonexistent pages or claim a membership/registration succeeded.
-
-Widgets are marked `PLACEHOLDER - NOT IMPLEMENTED`. The assistant prompt prohibits widget output and the response parser strips widget blocks. There is no widget renderer or enabled feature flag.
 
 ## Safety and privacy notes
 
