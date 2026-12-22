@@ -10,8 +10,8 @@ const THRESHOLD = 90;
 const SPOT =
 {
 	front: "z-30",
-	left: "pointer-events-none z-10 -translate-x-4 -rotate-6 scale-95 brightness-75",
-	right: "pointer-events-none z-20 translate-x-4 rotate-6 scale-95 brightness-75",
+	left: "pointer-events-none z-10 -translate-x-4 -rotate-6 scale-95 brightness-95",
+	right: "pointer-events-none z-20 translate-x-4 rotate-6 scale-95 brightness-95",
 };
 
 function SwipeDeck({ clubs, onChoice })
@@ -116,11 +116,11 @@ function SwipeDeck({ clubs, onChoice })
 		gsap.fromTo(el, { x, rotation }, { x: 0, y: 0, rotation: 0, duration: 0.5, ease: "power3.out", clearProps: "all" });
 	}, { dependencies: [club?.id] });
 
-	if (!club) return <p className="m-auto text-[#E9E5DD]">You're all caught up.</p>;
+	if (!club) return <p className="m-auto text-[#1F2421]/70">You're all caught up.</p>;
 
 	return (
 		<div className="flex h-full flex-col items-center gap-4">
-			<div className="relative min-h-0 w-full max-w-xs flex-1">
+			<div className="relative my-auto min-h-0 w-full max-w-xs flex-1 max-h-[620px]">
 				{queue.filter((item) => spots.has(item.id)).map((item) =>
 				{
 					const spot = spots.get(item.id);
