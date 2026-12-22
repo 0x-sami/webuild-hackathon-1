@@ -1,25 +1,24 @@
-// npm i gsap @gsap/react lucide-react
 import { useRef, useState } from "react";
 import gsap from "gsap";
 import { Draggable } from "gsap/Draggable";
 import { useGSAP } from "@gsap/react";
-import { Home, Search, Bell, User } from "lucide-react";
+import { Search, Bell, User } from "lucide-react";
+import GooNav from "./GooNav";
 
 gsap.registerPlugin(useGSAP, Draggable);
 
 const SECTIONS = [
-{ id: "home", label: "Home", icon: Home, content: "Your feed" },
-{ id: "search", label: "Search", icon: Search, content: "Search anything" },
-{ id: "alerts", label: "Alerts", icon: Bell, content: "No new alerts" },
-{ id: "profile", label: "Profile", icon: User, content: "Your account" },
+	{ id: "search", label: "Search", icon: Search },
+	{ id: "alerts", label: "Alerts", icon: Bell },
+	{ id: "profile", label: "Profile", icon: User }
 ];
 
 const PEEK = 104;
 const THRESHOLD = 60;
 
-function NavSheet()
+function NavSheet({ children })
 {
-	const [active, setActive] = useState("home");
+	const [active, setActive] = useState(null);
 	const [open, setOpen] = useState(false);
 
 	const root = useRef(null);
@@ -39,11 +38,12 @@ function NavSheet()
 			setOpen(next);
 			panel.current.inert = !next;
 			const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-			gsap.to(sheet.current, {
-			y: next ? 0 : closedY(),
-			duration: reduced ? 0 : 0.5,
-			ease: "power3.out",
-			overwrite: true,
+			gsap.to(sheet.current,
+			{
+				y: next ? 0 : closedY(),
+				duration: reduced ? 0 : 0.5,
+				ease: "power3.out",
+				overwrite: true,
 			});
 		};
 
@@ -55,15 +55,17 @@ function NavSheet()
 			type: "y",
 			trigger: pill.current,
 			bounds: { minY: 0, maxY: closedY() },
-			onPress() {
-			gsap.killTweensOf(sheet.current);
-			this.update();
+			onPress()
+			{
+				gsap.killTweensOf(sheet.current);
+				this.update();
 			},
-			onDragEnd() {
-			const moved = this.y - this.startY;
-			if (moved < -THRESHOLD) snap.current(true);
-			else if (moved > THRESHOLD) snap.current(false);
-			else snap.current(isOpen.current);
+			onDragEnd()
+			{
+				const moved = this.y - this.startY;
+				if (moved < -THRESHOLD) snap.current(true);
+				else if (moved > THRESHOLD) snap.current(false);
+				else snap.current(isOpen.current);
 			},
 			onClick: () => snap.current(!isOpen.current),
 		});
@@ -75,9 +77,7 @@ function NavSheet()
 		});
 		observer.observe(root.current);
 		return () => observer.disconnect();
-	},
-		{ scope: root }
-	);
+	}, { scope: root });
 
 	const tap = (id) =>
 	{
@@ -86,16 +86,16 @@ function NavSheet()
 		snap.current(!close);
 	};
 
-	const current = SECTIONS.find((s) => s.id === active);
-
 	return (
 		<div
 			ref={root}
-			className="relative h-dvh overflow-hidden bg-slate-900"
+			className="relative h-dvh overflow-hidden bg-[#242424]"
 		>
+			{children}
+
 			<div
 				ref={sheet}
-				className="absolute inset-x-0 bottom-0 top-12 flex flex-col rounded-t-3xl bg-white"
+				className="absolute inset-x-0 bottom-0 top-12 flex flex-col rounded-t-4xl bg-[#E9E5DD] text-[#2E2E2E] font-sans"
 			>
 				<button
 					ref={pill}
@@ -105,30 +105,17 @@ function NavSheet()
 					onClick={(e) => e.detail === 0 && snap.current(!isOpen.current)}
 					className="flex h-8 shrink-0 touch-none items-center justify-center"
 				>
-					<span className="h-1.5 w-12 rounded-full bg-slate-300" />
+					<span className="h-1.5 w-10 rounded-full bg-[#2E2E2E]/25" />
 				</button>
 
-				<nav className="flex h-18 shrink-0 justify-around">
-					{SECTIONS.map(({ id, label, icon: Icon }) => (
-						<button
-							key={id}
-							type="button"
-							onClick={() => tap(id)}
-							aria-current={active === id ? "page" : undefined}
-							className={`flex flex-col items-center justify-center gap-1 px-3 text-xs ${active === id ? "text-indigo-600" : "text-slate-500"}`}
-						>
-							<Icon size={24} />
-							{label}
-						</button>
-					))}
-				</nav>
+				<div className="flex h-18 shrink-0 items-center px-4">
+					<GooNav sections={SECTIONS} active={active} onSelect={tap} />
+				</div>
 
 				<div
 					ref={panel}
-					className="flex-1 overflow-y-auto p-6 text-slate-900"
+					className="flex-1 overflow-y-auto p-6"
 				>
-					<h2 className="text-xl font-semibold">{current.label}</h2>
-					<p className="mt-2 text-slate-600">{current.content}</p>
 				</div>
 			</div>
 		</div>
