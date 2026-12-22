@@ -1,10 +1,12 @@
+import ClubsPage from "./components/ClubsPage";
+
 function App()
 {
-	return(
-		<main className="w-dvw h-dvh flex justify-center items-center">
-			<h1 className="text-9xl">HELLO WORLD</h1>
-		</main>
+	return (
+		<div className="h-dvh overflow-hidden bg-[#242424]">
+			<ClubsPage />
+		</div>
 	);
 }
 
-export default App
+export default App;

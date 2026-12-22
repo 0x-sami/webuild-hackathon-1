@@ -20,15 +20,17 @@ function ClubCard({ club, flipped, onFlip })
 				className="relative h-full transition-transform duration-700 transform-3d motion-reduce:transition-none"
 				style={{ transform: `rotateY(${flipped ? 180 : 0}deg)` }}
 			>
-				<div ref={front} className={`${FACE} gap-3`}>
-					{club.image
-						? <img src={club.image} alt="" draggable="false" className="min-h-0 w-full flex-1 rounded-2xl object-cover" />
-						: <div className="grid min-h-0 flex-1 place-items-center rounded-2xl" style={{ background: club.color }}>
-							<div className="h-20 w-20 rounded-full bg-[#E9E5DD]" />
-						</div>}
-					<h2 className="text-2xl font-semibold">{club.title}</h2>
-					<p className="text-sm text-[#2E2E2E]/70">{club.description}</p>
-					<button type="button" onClick={onFlip} className={`${BUTTON}`}>Learn more</button>
+				<div ref={front} className="absolute inset-0 flex flex-col overflow-clip">
+					<section className="rounded-t-xl border border-white/20 bg-white/15 px-3 pt-3 text-white shadow-lg backdrop-blur-md backdrop-saturate-150 flex-1">
+						{club.image
+							? <img src={club.image} alt="" draggable="false" className="min-h-0 w-full flex-1 rounded-xl object-cover" />
+							: <div className="w-full h-full grid flex-1 place-items-center rounded-t-2xl" style={{ background: club.color }} />}
+					</section>
+					<section className="relative rounded-b-xl bg-[#0F0F0F] flex-2 border border-white/20">
+							<div className="absolute bottom-[103%] left-2">
+								<span className="bg-[#0F0F0F] text-green-500 py-2 px-8 rounded-2xl"></span>
+							</div>
+					</section>
 				</div>
 
 				<div ref={back} className={`${FACE} gap-3 transform-[rotateY(180deg)]`}>
