@@ -4,14 +4,14 @@ ClubHub is a React/Vite student club experience with an optional Lea assistant. 
 
 ## The app
 
-Each announcement takes over the whole screen as a poster. Swipe (or use the arrow keys, wheel or buttons): left and right browse, up is "I'm in", down is "Not for me". Saying yes saves a ticket.
+Each announcement is a card in a deck. Swipe it (or use the arrow keys, wheel or buttons): left and right browse, up is "I'm in", down is "Not for me". Saying yes saves a ticket, and both can be undone. Each button sits where its swipe leads, fills up as the card is pulled and turns black once letting go counts. The first visit shows the moves (`clubhub.deck-hint` in `localStorage`).
 
-Anyone can make a poster with **New poster**: upload a photo, drag and zoom it into place, choose its shape, colour and title font (text limits are in `src/lib/limits.js`), and list the people behind it. Pages are black on paper; each poster adds one ink colour, taken from the photo by default.
+Anyone can make a poster with **New poster**: upload a photo, drag and zoom it into place, choose its shape, colour and title font (text limits are in `src/lib/limits.js`), and list the people behind it. Pages are black on off-white; each poster adds one soft colour, taken from the photo by default.
 
 - **Posters, photos and tickets are stored only in the current browser** (IndexedDB and `localStorage`). Other people cannot see them yet. To share posters, replace `readAll`, `write` and `erase` in `src/lib/posters.js` with calls to a server.
 - `public/sample-posters.json` holds the example clubs, loaded once on the first visit. The people in it are made up. Users can remove them under Clubs.
 - `src/lib/theme.js` turns a colour into a poster's ink and `src/lib/fonts.js` lists the title fonts, matched by capital height so every title looks the same size; `src/components/PosterCard.jsx` draws the picture side of a poster and `PosterEditor.jsx` edits it.
-- With `prefers-reduced-motion`, posters are still and swap without animation.
+- With `prefers-reduced-motion`, cards are still and swap without animation.
 
 ## Logging in
 

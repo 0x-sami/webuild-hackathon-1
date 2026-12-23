@@ -3,15 +3,15 @@ import { asPerson, changeSettings, deleteAccount, logOut } from "../lib/account"
 import PersonAvatar from "./PersonAvatar";
 import { FILLED, TONAL } from "./Poster";
 
-const HEADING = "display mt-12 border-b-2 border-(--ink) pb-3 text-2xl";
+const HEADING = "display mt-12 border-b border-(--line) pb-3 text-2xl";
 
 function Switch({ label, hint, on, disabled, onChange })
 {
 	return (
-		<button type="button" role="switch" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)} className="flex w-full items-center justify-between gap-6 rounded-none border-b-2 border-(--ink) py-4 text-left focus-visible:-outline-offset-4">
+		<button type="button" role="switch" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)} className="flex w-full items-center justify-between gap-6 rounded-none border-b border-(--line) py-4 text-left focus-visible:-outline-offset-4">
 			<span><span className="block font-semibold">{label}</span><span className="block text-sm text-(--soft-ink)">{hint}</span></span>
-			<span aria-hidden="true" className={`flex h-8 w-14 shrink-0 border-2 border-(--ink) p-0.5 transition-colors ${on ? "justify-end bg-(--ink)" : "bg-(--surface)"}`}>
-				<span className={`w-6 ${on ? "bg-(--surface)" : "bg-(--ink)"}`} />
+			<span aria-hidden="true" className={`flex h-8 w-14 shrink-0 rounded-full border border-(--line) p-0.5 transition-colors ${on ? "justify-end bg-(--ink)" : "bg-(--surface)"}`}>
+				<span className={`w-6 rounded-full ${on ? "bg-(--surface)" : "bg-(--ink)"}`} />
 			</span>
 		</button>
 	);
@@ -39,13 +39,13 @@ function SettingsView({ user })
 			<h2 className="display text-4xl wide:text-6xl">Settings</h2>
 			{error && <p role="alert" className="mt-4 font-semibold text-[#B3261E]">{error}</p>}
 
-			<section aria-label="Your 42 profile" className="mt-6 flex border-2 border-(--ink) bg-(--surface)">
-				<PersonAvatar person={asPerson(user)} className="min-h-32 w-28 border-0 border-r-2 text-4xl wide:min-h-40 wide:w-40" />
+			<section aria-label="Your 42 profile" className="mt-6 flex overflow-hidden rounded-2xl border border-(--line) bg-(--surface)">
+				<PersonAvatar person={asPerson(user)} className="min-h-32 w-28 rounded-none! border-0 border-r text-4xl wide:min-h-40 wide:w-40" />
 				<div className="min-w-0 flex-1">
-					<p className="border-b-2 border-(--ink) px-4 py-3 text-3xl font-semibold tracking-tight wrap-anywhere">{user.login}</p>
+					<p className="border-b border-(--line) px-4 py-3 text-3xl font-semibold tracking-tight wrap-anywhere">{user.login}</p>
 					<dl className="grid grid-cols-2 leading-snug font-semibold">
 						<div className="min-w-0 px-4 py-3 wrap-anywhere"><dt className="text-sm font-normal text-(--soft-ink)">Name</dt><dd>{user.name}</dd></div>
-						<div className="min-w-0 border-l-2 border-(--ink) px-4 py-3"><dt className="text-sm font-normal text-(--soft-ink)">Campus</dt><dd>{user.campus ?? "Not given"}</dd></div>
+						<div className="min-w-0 border-l border-(--line) px-4 py-3"><dt className="text-sm font-normal text-(--soft-ink)">Campus</dt><dd>{user.campus ?? "Not given"}</dd></div>
 					</dl>
 				</div>
 			</section>
@@ -63,7 +63,7 @@ function SettingsView({ user })
 				<button type="button" disabled={busy} onClick={() => run(() => logOut(true))} className={TONAL}>Log out on every device</button>
 			</div>
 			{deleting ? (
-				<div ref={(el) => el?.scrollIntoView({ block: "center" })} role="alertdialog" aria-label="Delete your account" className="mt-6 border-2 border-(--ink) bg-(--surface) p-4">
+				<div ref={(el) => el?.scrollIntoView({ block: "center" })} role="alertdialog" aria-label="Delete your account" className="mt-6 rounded-2xl border border-(--line) bg-(--surface) p-4">
 					<p className="font-semibold">Delete your account and everything you've written here?</p>
 					<p className="mt-1 text-sm text-(--soft-ink)">Replies to your comments go too. This can't be undone. Your 42 account isn't affected.</p>
 					<div className="mt-4 flex flex-wrap gap-2">

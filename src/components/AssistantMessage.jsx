@@ -69,7 +69,7 @@ const COMPONENTS =
 	a: ({ children, href }) => (
 		<a href={href} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-4">{children}</a>
 	),
-	blockquote: ({ children }) => <blockquote className="border-l-2 border-(--accent)/40 pl-3">{children}</blockquote>,
+	blockquote: ({ children }) => <blockquote className="border-l border-(--accent)/40 pl-3">{children}</blockquote>,
 	pre: ({ children }) => <pre className="overflow-x-auto rounded-xl bg-(--tonal) p-3 text-sm">{children}</pre>,
 };
 

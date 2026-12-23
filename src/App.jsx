@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import gsap from "gsap";
 import { CalendarDays, Layers, MessagesSquare, Users } from "lucide-react";
 import { sendAssistantMessage } from "./assistantApi";
 import ClubDetails from "./components/ClubDetails";
@@ -12,15 +13,16 @@ import PersonAvatar from "./components/PersonAvatar";
 import PosterDeck from "./components/PosterDeck";
 import PosterEditor from "./components/PosterEditor";
 import SettingsView from "./components/SettingsView";
-import Ticket from "./components/Ticket";
+import Receipt from "./components/Receipt";
 import ViewPanel from "./components/ViewPanel";
 import { asPerson, loadAccount, useAccount } from "./lib/account";
+import { reducedMotion } from "./lib/motion";
 import { blankPoster, loadPosters, removePosters, restoreSamples, savePoster, usePosters } from "./lib/posters";
 import { DEFAULT_SEED, theme } from "./lib/theme";
 
 // Followed by the user's id, so people sharing a browser keep their own tickets.
 const STORAGE_KEY = "clubhub.tickets";
-const NOTICE_MS = 5000;
+const NOTICE_MS = 4500;
 
 loadAccount();
 loadPosters();
@@ -51,13 +53,14 @@ function ClubHub({ user })
 	const [currentId, setCurrentId] = useState(null);
 	const [detailsId, setDetailsId] = useState(null);
 	const [editing, setEditing] = useState(null);
-	// Either { ticketId } or { text }.
+	// Either { posterId, saved } or { text }.
 	const [notice, setNotice] = useState(null);
 
 	const queue = useMemo(() => posters.filter(({ id }) => !joined.includes(id) && !passed.includes(id)), [posters, joined, passed]);
 	const current = queue.find(({ id }) => id === currentId) ?? queue[0];
 	const details = posters.find(({ id }) => id === detailsId) ?? null;
-	const ticket = posters.find(({ id }) => id === notice?.ticketId);
+	const receipt = useRef(null);
+	const handled = posters.find(({ id }) => id === notice?.posterId);
 	const tickets = posters.filter(({ id }) => joined.includes(id)).length;
 
 	useEffect(() =>
@@ -69,8 +72,32 @@ function ClubHub({ user })
 	useEffect(() =>
 	{
 		if (!notice) return;
-		const timer = setTimeout(() => setNotice(null), NOTICE_MS);
-		return () => clearTimeout(timer);
+		let tween;
+		const timer = setTimeout(() =>
+		{
+			// A saved ticket is put away under Clubs, which hops when it lands.
+			const tab = document.querySelector("[data-section=clubs]");
+			if (!notice.saved || !receipt.current || reducedMotion()) return setNotice(null);
+			const from = receipt.current.getBoundingClientRect();
+			const to = tab.getBoundingClientRect();
+			tween = gsap.to(receipt.current, {
+				x: to.x + to.width / 2 - from.x - from.width / 2,
+				y: to.y + to.height / 2 - from.y - from.height / 2,
+				scale: 0.12,
+				duration: 0.55,
+				ease: "power2.in",
+				onComplete: () =>
+				{
+					setNotice(null);
+					gsap.fromTo(tab.firstElementChild, { y: 0 }, { keyframes: { y: [0, -9, 0, -3, 0] }, duration: 0.5, clearProps: "transform" });
+				},
+			});
+		}, NOTICE_MS);
+		return () =>
+		{
+			clearTimeout(timer);
+			tween?.kill();
+		};
 	}, [notice]);
 
 	useEffect(() =>
@@ -83,7 +110,7 @@ function ClubHub({ user })
 	const join = ({ id }) =>
 	{
 		setJoined((ids) => [...ids.filter((other) => other !== id), id]);
-		setNotice({ ticketId: id });
+		setNotice({ posterId: id, saved: true });
 	};
 
 	const leave = ({ id }) =>
@@ -96,14 +123,15 @@ function ClubHub({ user })
 	const choose = (poster, interested, nextId) =>
 	{
 		setCurrentId(nextId);
-		if (interested) join(poster);
-		else setPassed((ids) => [...ids, poster.id]);
+		if (interested) return join(poster);
+		setPassed((ids) => [...ids, poster.id]);
+		setNotice({ posterId: poster.id, saved: false });
 	};
 
 	const undo = () =>
 	{
-		setCurrentId(ticket.id);
-		leave(ticket);
+		setCurrentId(handled.id);
+		leave(handled);
 	};
 
 	const closeDetails = useCallback(() => setDetailsId(null), []);
@@ -209,22 +237,9 @@ function ClubHub({ user })
 				<PersonAvatar person={asPerson(user)} className="size-11 rounded-lg text-sm" />
 			</button>
 
-			<div role="status" className="pointer-events-none absolute inset-x-4 top-[calc(4.5rem+env(safe-area-inset-top))] z-30 mx-auto max-w-96 wide:top-auto wide:right-8 wide:bottom-8 wide:left-auto wide:w-96">
-				{ticket && (
-					<div key={ticket.id} className="notice pointer-events-auto">
-						<Ticket
-							poster={ticket}
-							onOpen={() => openDetails(ticket)}
-							action={(
-								<p className="pointer-events-none relative z-10 mt-2 flex items-center justify-between text-sm font-semibold">
-									Ticket saved
-									<button type="button" onClick={undo} className="pointer-events-auto -my-2 h-11 px-4 underline underline-offset-4 hover:bg-(--surface)">Undo</button>
-								</p>
-							)}
-						/>
-					</div>
-				)}
-				{notice?.text && <p key={notice.text} className="notice mx-auto w-fit rounded-xl border-2 border-(--ink) bg-(--surface) px-5 py-3 font-semibold wide:mr-0">{notice.text}</p>}
+			<div role="status" className="pointer-events-none absolute inset-x-3 top-[max(0.5rem,env(safe-area-inset-top))] z-50 mx-auto max-w-96 wide:top-17 wide:right-8 wide:left-auto wide:w-80">
+				{handled && <Receipt key={`${handled.id}-${notice.saved}`} ref={receipt} poster={handled} text={notice.saved ? "Ticket saved" : "Skipped"} onOpen={() => openDetails(handled)} onUndo={undo} />}
+				{notice?.text && <p key={notice.text} className="receipt mx-auto w-fit rounded-xl border border-(--line) bg-(--surface) px-5 py-3 font-semibold wide:mr-0">{notice.text}</p>}
 			</div>
 
 			<div className="pointer-events-none absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 *:*:pointer-events-auto">

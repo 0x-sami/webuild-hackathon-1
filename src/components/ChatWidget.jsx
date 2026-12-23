@@ -3,7 +3,7 @@ import { CalendarDays, MapPin, Users } from "lucide-react";
 function Card({ title, description, meta = [], details, onAsk, disabled })
 {
 	return (
-		<li className="flex flex-col gap-2 border-2 border-(--ink) p-4">
+		<li className="flex flex-col gap-2 rounded-xl border border-(--line) p-4">
 			<h3 className="font-semibold">{title}</h3>
 			{meta.filter(({ text }) => text).map(({ icon: Icon, text }) => (
 				<p key={text} className="flex items-center gap-2 text-sm text-(--soft-ink)">

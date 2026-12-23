@@ -54,7 +54,7 @@ function Threads({ room, live })
 	return (
 		<>
 			<div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-4">
-				{live.status === "offline" && <p role="status" className="mb-4 border-2 border-(--ink) px-3 py-2 text-sm font-semibold">Can't reach the community. Trying again…</p>}
+				{live.status === "offline" && <p role="status" className="mb-4 border border-(--line) px-3 py-2 text-sm font-semibold">Can't reach the community. Trying again…</p>}
 				{live.status === "live" && comments.length === 0 && (
 					<p className="m-auto max-w-56 text-center text-(--soft-ink)"><b className="block text-lg font-semibold text-(--ink)">No comments yet</b>Ask a question, or say you're coming.</p>
 				)}
@@ -67,7 +67,7 @@ function Threads({ room, live })
 							<li key={comment.id}>
 								<Comment message={comment} me={me} onReply={reply} onError={setError} />
 								{replies.length > 0 && (
-									<div className="ml-5 border-l-2 border-(--ink) pl-4">
+									<div className="ml-5 border-l border-(--line) pl-4">
 										<button type="button" onClick={() => toggle(comment.id)} aria-expanded={shown} className="h-9 text-sm font-semibold underline-offset-4 hover:underline">
 											{shown ? "Hide replies" : `View ${replies.length} ${replies.length === 1 ? "reply" : "replies"}`}
 										</button>
@@ -83,7 +83,7 @@ function Threads({ room, live })
 					})}
 				</ul>
 			</div>
-			<div className="shrink-0 border-t-2 border-(--ink) p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+			<div className="shrink-0 border-t border-(--line) p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
 				{error && <p role="alert" className="mb-2 text-sm font-semibold text-[#B3261E]">{error}</p>}
 				<Composer
 					room={room}

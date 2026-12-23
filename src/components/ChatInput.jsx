@@ -38,7 +38,7 @@ function ChatInput({ value, onChange, onSend, onStop, busy, suggestions = [] })
 							type="button"
 							onClick={() => onSend(suggestion)}
 							disabled={busy}
-							className="min-h-11 border-2 border-(--ink) bg-(--surface) px-4 text-sm transition-colors hover:bg-(--card)"
+							className="min-h-11 border border-(--line) bg-(--surface) px-4 text-sm transition-colors hover:bg-(--tonal)"
 						>
 							{suggestion}
 						</button>
@@ -48,7 +48,7 @@ function ChatInput({ value, onChange, onSend, onStop, busy, suggestions = [] })
 
 			<div
 				onClick={() => input.current.focus()}
-				className="cursor-text border-2 border-(--ink) bg-(--surface) p-2 focus-within:ring-2 focus-within:ring-(--accent)"
+				className="cursor-text rounded-xl border border-(--line) bg-(--surface) p-2 focus-within:ring-2 focus-within:ring-(--accent)"
 			>
 				<textarea
 					ref={input}

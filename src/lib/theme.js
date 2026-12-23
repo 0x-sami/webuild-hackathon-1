@@ -7,7 +7,8 @@ const GRAY = "#8E8E8E";
 const GRAY_BELOW = 14;
 const cache = new Map();
 
-const PAPER = "#F2F2F0";
+const PAPER = "#F7F6F2";
+const LINE = "#C9C7C0";
 const INK = "#111111";
 const WHITE = "#FFFFFF";
 
@@ -20,26 +21,27 @@ export function theme(seed)
 	if (!cache.has(key))
 	{
 		const { hue, chroma } = Hct.fromInt(argbFromHex(key));
-		const ink = TonalPalette.fromHueAndChroma(hue, chroma < 8 ? chroma : Math.max(64, chroma));
+		const ink = TonalPalette.fromHueAndChroma(hue, chroma < 8 ? chroma : Math.min(52, Math.max(44, chroma)));
 		const tone = (value) => hexFromArgb(ink.tone(value));
 
 		cache.set(key,
 		{
 			"--bg": PAPER,
 			"--ink": INK,
+			"--line": LINE,
 			"--soft-ink": "#565654",
 			"--accent": INK,
 			"--on-accent": WHITE,
-			"--tonal": "#DDDDDA",
+			"--tonal": "#ECEAE4",
 			"--surface": WHITE,
 			"--surface-high": PAPER,
-			"--card": tone(72),
+			"--card": tone(80),
 			"--n99": WHITE,
 			"--a15": INK, "--a30": INK, "--a40": INK,
-			"--a50": tone(46), "--a60": tone(54), "--a65": tone(60), "--a70": tone(60),
-			"--a80": tone(72), "--a85": tone(79), "--a90": tone(82), "--a95": tone(88),
-			"--b30": INK, "--b50": tone(46), "--b65": tone(60), "--b70": tone(54),
-			"--b80": WHITE, "--b85": tone(72), "--b90": tone(88), "--b95": WHITE,
+			"--a50": tone(56), "--a60": tone(63), "--a65": tone(69), "--a70": tone(69),
+			"--a80": tone(80), "--a85": tone(85), "--a90": tone(88), "--a95": tone(93),
+			"--b30": INK, "--b50": tone(56), "--b65": tone(69), "--b70": tone(63),
+			"--b80": WHITE, "--b85": tone(80), "--b90": tone(93), "--b95": WHITE,
 		});
 	}
 	return cache.get(key);
@@ -50,8 +52,8 @@ export function materialTheme(seed = DEFAULT_SEED)
 {
 	const scheme = new SchemeTonalSpot(Hct.fromInt(argbFromHex(seed)), false, 0);
 	return {
-		"--paper": "#F7F6F2",
-		"--line": "#C9C7C0",
+		"--paper": PAPER,
+		"--line": LINE,
 		"--ink": INK,
 		"--accent": hexFromArgb(scheme.primaryFixed),
 		"--error-container": hexFromArgb(scheme.errorContainer),

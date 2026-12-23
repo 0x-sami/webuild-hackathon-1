@@ -41,7 +41,7 @@ function MessageList({ messages, busy, onAsk })
 				<p
 					key={i}
 					data-role="user"
-					className="max-w-[85%] self-end whitespace-pre-wrap bg-(--ink) px-4 py-2.5 text-(--surface) wrap-anywhere"
+					className="max-w-[85%] self-end rounded-xl whitespace-pre-wrap bg-(--ink) px-4 py-2.5 text-(--surface) wrap-anywhere"
 				>
 					{m.text}
 				</p>
