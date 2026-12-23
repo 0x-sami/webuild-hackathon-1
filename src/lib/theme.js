@@ -45,16 +45,13 @@ export function theme(seed)
 	return cache.get(key);
 }
 
-// The Material You roles the login page uses, all made from one colour.
+// The login page: Material You colours made from one seed, printed on in black.
 export function materialTheme(seed = DEFAULT_SEED)
 {
 	const scheme = new SchemeTonalSpot(Hct.fromInt(argbFromHex(seed)), false, 0);
 	return {
-		"--primary": hexFromArgb(scheme.primary),
-		"--on-primary": hexFromArgb(scheme.onPrimary),
+		"--ink": INK,
 		"--primary-fixed-dim": hexFromArgb(scheme.primaryFixedDim),
-		"--on-primary-fixed": hexFromArgb(scheme.onPrimaryFixed),
-		"--on-primary-fixed-variant": hexFromArgb(scheme.onPrimaryFixedVariant),
 		"--surface": hexFromArgb(scheme.surface),
 		"--error-container": hexFromArgb(scheme.errorContainer),
 		"--on-error-container": hexFromArgb(scheme.onErrorContainer),
