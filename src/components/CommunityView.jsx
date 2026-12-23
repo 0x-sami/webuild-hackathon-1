@@ -34,7 +34,7 @@ function CommunityView()
 	// The list gets shorter when the message box grows or a phone keyboard opens.
 	useEffect(() =>
 	{
-		const observer = new ResizeObserver(() => { if (atEnd.current) toEnd(); });
+		const observer = new ResizeObserver(() => { if (atEnd.current && list.current) toEnd(); });
 		observer.observe(list.current);
 		return () => observer.disconnect();
 	}, []);

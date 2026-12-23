@@ -1,34 +1,54 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, X } from "lucide-react";
 
 const LOOKS = {
 	up: { icon: ArrowUp, done: Check, text: "I'm in" },
 	down: { icon: ArrowDown, done: X, text: "Not for me" },
-	left: { icon: ArrowRight, label: "Next poster" },
-	right: { icon: ArrowLeft, label: "Previous poster" },
+	left: { icon: ChevronRight, label: "Next poster" },
+	right: { icon: ChevronLeft, label: "Previous poster" },
 };
-// Where each paper chad lands, in pixels.
-const CHADS = Array.from({ length: 12 }, (_, i) =>
+// Where each paper chad flies, in pixels.
+const CHADS = Array.from({ length: 28 }, (_, i) =>
 {
-	const angle = (i / 12) * Math.PI * 2;
-	const reach = 1 + (i % 3) * 0.3;
-	return { "--dx": `${(Math.cos(angle) * 92 * reach).toFixed(0)}px`, "--dy": `${(Math.sin(angle) * 38 * reach).toFixed(0)}px`, "--turn": `${(i % 2 ? -1 : 1) * (90 + i * 20)}deg` };
+	const angle = (i / 28) * Math.PI * 2;
+	const reach = 0.65 + ((i * 7) % 5) * 0.16;
+	const size = 8 + ((i * 3) % 4) * 3;
+	return {
+		"--dx": `${(Math.cos(angle) * 230 * reach).toFixed(0)}px`,
+		"--dy": `${(Math.sin(angle) * 110 * reach).toFixed(0)}px`,
+		"--turn": `${(i % 2 ? -1 : 1) * (180 + i * 25)}deg`,
+		width: size,
+		height: size,
+	};
 });
 
-// A button that sits where its swipe goes. The deck fills it (`--pull`, 0 to 1) while a card is pulled
-// that way, and marks it `data-armed` once letting go counts. `done` changes each time it was used.
+// A hint like the ones in a game: quiet, and placed where its swipe goes. It is also the button for it.
+// The deck sets `--pull` (0 to 1) while a card is pulled that way, and `data-armed` once letting go
+// counts. `done` changes each time it was used.
 function DeckControl({ side, done, ref, className = "", ...props })
 {
 	const { icon, done: doneIcon, text, label } = LOOKS[side];
 	const Icon = done && doneIcon ? doneIcon : icon;
 	return (
-		<button ref={ref} type="button" data-side={side} aria-label={label} className={`control relative z-30 h-11 ${text ? "min-w-38" : "w-11"} ${className}`} {...props}>
-			<span key={done ?? "idle"} data-done={done ? side : undefined} className="control-face relative flex size-full items-center justify-center gap-2 overflow-hidden rounded-[inherit] border border-(--line) bg-(--surface) px-4 text-sm font-semibold whitespace-nowrap">
-				<span className="control-fill absolute inset-0 bg-(--card)" />
-				<Icon size={18} className="relative shrink-0" aria-hidden="true" />
-				{text && <span className="relative">{text}</span>}
+		<button ref={ref} type="button" data-side={side} aria-label={label} className={`control relative z-30 h-11 min-w-11 text-(--soft-ink) hover:text-(--ink) ${className}`} {...props}>
+			<span key={done ?? "idle"} data-done={done ? side : undefined} className="flex size-full items-center justify-center gap-2 px-3 text-sm font-medium whitespace-nowrap">
+				{text
+					? <span className="control-key grid size-6 shrink-0 place-items-center rounded-md border border-(--line)"><Icon size={14} aria-hidden="true" /></span>
+					: <Icon size={28} strokeWidth={1.75} className="chevron shrink-0" aria-hidden="true" />}
+				{text}
 			</span>
 			{done && side === "up" && CHADS.map((style, i) => <span key={`${done}-${i}`} style={style} className="chad" aria-hidden="true" />)}
 		</button>
+	);
+}
+
+// The answer, stamped on the card itself while it is pulled up or down.
+export function Stamps()
+{
+	return (
+		<div className="pointer-events-none absolute inset-x-0 top-[24%] z-10 grid place-items-center *:col-start-1 *:row-start-1" aria-hidden="true">
+			<span data-stamp="up" className="stamp"><Check strokeWidth={3.5} />I'm in</span>
+			<span data-stamp="down" className="stamp"><X strokeWidth={3.5} />Not for me</span>
+		</div>
 	);
 }
 

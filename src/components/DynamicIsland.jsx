@@ -1,18 +1,49 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
+import { Check, X } from "lucide-react";
 import { reducedMotion } from "../lib/motion";
+import { eventDay } from "../lib/posters";
+import { theme } from "../lib/theme";
 import ChatWindow from "./ChatWindow";
 
 gsap.registerPlugin(useGSAP);
 
-const CLIP = "inset(0 calc((1 - var(--p)) * (50% - 58px)) calc((1 - var(--p)) * (100% - 44px)) round calc((1 - var(--p)) * 8px + var(--p) * 20px))";
+// The island is one white shape cut out of a box the size of the open chat. Only the cut-out changes.
+const CLIP = "inset(0 calc(50% - var(--w) * 0.5px) calc(100% - var(--h) * 1px) round calc(var(--r) * 1px))";
+const IDLE = { "--w": 104, "--h": 40, "--r": 20 };
 
-function DynamicIsland({ greeting = "Ask Lea", onSend })
+function Notice({ notice: { text, saved }, poster, onOpen, onUndo })
+{
+	if (!poster) return <p className="flex h-full items-center justify-center px-5 text-center text-sm font-semibold">{text}</p>;
+	const Icon = saved ? Check : X;
+	return (
+		<div className="flex h-full items-center gap-1 pr-2 pl-2.5">
+			<button type="button" onClick={onOpen} aria-label={`Details for ${poster.event.title}`} className="flex h-full min-w-0 flex-1 items-center gap-3 text-left focus-visible:-outline-offset-8">
+				<span style={theme(poster.seed)} className="grid size-11 shrink-0 place-items-center rounded-full bg-(--card) text-xl font-semibold tracking-[-0.05em] text-(--ink)" aria-hidden="true">{eventDay(poster.event)}</span>
+				<span className="min-w-0 leading-tight">
+					<span className="flex items-center gap-1.5 font-semibold"><Icon size={16} strokeWidth={3} aria-hidden="true" />{saved ? "Ticket saved" : "Skipped"}</span>
+					<span className="block truncate text-sm text-(--soft-ink)">{poster.event.title}</span>
+				</span>
+			</button>
+			<button type="button" onClick={onUndo} className="h-11 shrink-0 rounded-full bg-(--tonal) px-4 text-sm font-semibold hover:bg-(--line)">Undo</button>
+		</div>
+	);
+}
+
+// Lea's button and chat, and where the app says what just happened. `notice` is { text }, or
+// { saved } together with the poster it is about.
+function DynamicIsland({ greeting = "Ask Lea", onSend, notice, poster, onOpen, onUndo })
 {
 	const [open, setOpen] = useState(false);
+	// Keeps the last notice readable while the island closes over it.
+	const [last, setLast] = useState(null);
+	if (notice && notice !== last?.notice) setLast({ notice, poster });
 	const island = useRef(null);
 	const chat = useRef(null);
+	const pill = useRef(null);
+	const message = useRef(null);
+	const mode = open ? "chat" : notice ? "notice" : "idle";
 
 	useEffect(() =>
 	{
@@ -24,47 +55,60 @@ function DynamicIsland({ greeting = "Ask Lea", onSend })
 	useGSAP(() =>
 	{
 		const reduced = reducedMotion();
-		chat.current.inert = !open;
+		const size = () =>
+		{
+			const { offsetWidth: width, offsetHeight: height } = island.current;
+			if (mode === "chat") return { "--w": width, "--h": height, "--r": 36 };
+			if (mode === "notice") return { "--w": Math.min(width, 360), "--h": poster ? 64 : 48, "--r": poster ? 32 : 24 };
+			return IDLE;
+		};
+		const show = (el, visible) =>
+		{
+			el.inert = !visible;
+			gsap.to(el, { autoAlpha: visible ? 1 : 0, scale: visible ? 1 : 0.9, duration: reduced ? 0 : visible ? 0.3 : 0.12, delay: reduced || !visible ? 0 : 0.12, overwrite: true });
+		};
+		gsap.to(island.current, {
+			...size(),
+			duration: reduced ? 0 : 0.6,
+			ease: mode === "notice" ? "back.out(1.8)" : "expo.out",
+			overwrite: true,
+			onComplete: () => { if (mode === "idle") setLast(null); },
+		});
+		show(chat.current, mode === "chat");
+		show(pill.current, mode === "idle");
+		show(message.current, mode === "notice");
+		// Gulps down whatever just landed in it.
+		if (mode === "notice" && !reduced) gsap.fromTo(message.current.parentElement, { scaleY: 1.12, scaleX: 0.96 }, { scaleX: 1, scaleY: 1, duration: 0.9, ease: "elastic.out(1.1, 0.45)" });
 
-		gsap.to(island.current,
-		{
-			"--p": open ? 1 : 0,
-			duration: reduced ? 0 : open ? 0.7 : 0.5,
-			ease: "power4.out",
-			overwrite: true,
-		});
-		gsap.to(chat.current,
-		{
-			autoAlpha: open ? 1 : 0,
-			y: open ? 0 : -12,
-			duration: reduced ? 0 : open ? 0.35 : 0.15,
-			delay: reduced || !open ? 0 : 0.1,
-			overwrite: true,
-		});
-	}, { dependencies: [open] });
+		const onResize = () => gsap.set(island.current, size());
+		addEventListener("resize", onResize);
+		return () => removeEventListener("resize", onResize);
+	}, { dependencies: [mode, notice] });
 
 	return (
-		<div
-			ref={island}
-			data-chat
-			style={{ "--p": 0, clipPath: CLIP }}
-			className="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-1/2 z-40 h-[min(100dvh-1.5rem,720px)] w-[min(100%-1.5rem,440px)] -translate-x-1/2 overflow-hidden rounded-3xl bg-(--surface) text-(--ink)"
-		>
-			<div ref={chat} className="invisible h-full rounded-3xl border border-(--line) opacity-0">
-				<ChatWindow onClose={() => setOpen(false)} onSend={onSend} />
-			</div>
-
-			{!open && (
+		<div className="island pointer-events-none absolute inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40 origin-top">
+			<div
+				ref={island}
+				data-chat
+				style={{ ...IDLE, clipPath: CLIP }}
+				className="pointer-events-auto relative mx-auto h-[min(100dvh-1.5rem,720px)] max-w-110 overflow-hidden bg-(--surface) text-(--ink)"
+			>
+				<div ref={chat} className="invisible h-full origin-top opacity-0">
+					<ChatWindow onClose={() => setOpen(false)} onSend={onSend} />
+				</div>
+				<div ref={message} role="status" className="invisible absolute inset-x-0 top-0 mx-auto max-w-90 opacity-0" style={{ height: last?.poster ? 64 : 48 }}>
+					{last && <Notice {...last} onOpen={onOpen} onUndo={onUndo} />}
+				</div>
 				<button
+					ref={pill}
 					type="button"
 					onClick={() => setOpen(true)}
 					aria-label="Open chat"
-					className="absolute inset-x-0 top-0 mx-auto flex h-11 w-29 bg-(--bg) items-center justify-center gap-2 text-sm font-semibold focus-visible:-outline-offset-4"
+					className="absolute inset-x-0 top-0 mx-auto flex h-10 w-26 items-center justify-center rounded-full text-sm font-semibold focus-visible:-outline-offset-4"
 				>
-					<span className="size-2.5 rounded-full bg-(--accent) transition-colors duration-150" />
 					{greeting}
 				</button>
-			)}
+			</div>
 		</div>
 	);
 }

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import gsap from "gsap";
 import { reducedMotion } from "../lib/motion";
-import DeckControl from "./DeckControl";
+import DeckControl, { Stamps } from "./DeckControl";
 import Poster, { FACE, FILLED } from "./Poster";
 
 const START = 8;
@@ -31,6 +31,7 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 	const root = useRef(null);
 	const layers = useRef(new Map());
 	const controls = useRef({});
+	const tint = useRef(null);
 	const drag = useRef(null);
 	const dragged = useRef(false);
 	const throwing = useRef(null);
@@ -55,15 +56,21 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 		return axis === "x" ? Math.min(130, offsetWidth * 0.28) : Math.min(120, offsetHeight * 0.22);
 	};
 
-	const fill = (side, pull) => Object.entries(controls.current).forEach(([id, el]) =>
+	// Shows how far the pull is: on the hint, as a stamp on the card, and in the colour of the table.
+	const fill = (side, pull) =>
 	{
-		if (!el) return;
-		const amount = id === side ? pull : 0;
-		const armed = amount >= 1;
-		if (armed && !el.hasAttribute("data-armed") && drag.current) navigator.vibrate?.(12);
-		el.style.setProperty("--pull", amount.toFixed(3));
-		el.toggleAttribute("data-armed", armed);
-	});
+		const mark = (el, amount) =>
+		{
+			el.style.setProperty("--pull", amount.toFixed(3));
+			el.toggleAttribute("data-active", amount > 0);
+			el.toggleAttribute("data-armed", amount >= 1);
+		};
+		if (pull >= 1 && drag.current && !controls.current[side]?.hasAttribute("data-armed")) navigator.vibrate?.(12);
+		Object.entries(controls.current).forEach(([id, el]) => { if (el) mark(el, id === side ? pull : 0); });
+		layers.current.get(front)?.querySelectorAll("[data-stamp]").forEach((el) => mark(el, el.dataset.stamp === side ? pull : 0));
+		root.current.toggleAttribute("data-pulling", pull > 0.05);
+		tint.current.style.opacity = side === "up" ? pull * 0.55 : 0;
+	};
 
 	// Puts the front card `value` pixels along `axis`. The card behind comes forward and the matching
 	// control fills up at the same rate.
@@ -127,6 +134,8 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 		if (!hint.current) return;
 		hint.current.kill();
 		hint.current = null;
+		// Logging out removes the deck while the hint may still be playing.
+		if (!root.current) return;
 		arrange();
 		fill(null, 0);
 	};
@@ -152,14 +161,15 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 			});
 		};
 		if (reducedMotion()) return commit();
-		throwing.current = gsap.to(state, {
-			value: (side === "left" || side === "up" ? -1 : 1) * (sideways(side) ? offsetWidth * 0.8 : innerHeight),
+		const sign = side === "left" || side === "up" ? -1 : 1;
+		throwing.current = gsap.timeline({ onUpdate: () => apply(state), onComplete: commit });
+		// A button press first pulls the card as far as a hand would, so the stamp gets its moment.
+		if (!sideways(side) && !fromDrag) throwing.current.to(state, { value: sign * limit("y"), duration: 0.2, ease: "power2.out" }).to({}, { duration: 0.16 });
+		throwing.current.to(state, {
+			value: sign * (sideways(side) ? offsetWidth * 0.8 : innerHeight),
 			spin: side === "down" ? 14 : 0,
-			duration: sideways(side) ? 0.2 : fromDrag ? 0.32 : 0.46,
-			// A button press winds up first, as a hand would.
-			ease: sideways(side) ? "power2.out" : fromDrag ? "power2.in" : "back.in(1.3)",
-			onUpdate: () => { if (Math.sign(state.value) === (side === "left" || side === "up" ? -1 : 1)) apply(state); },
-			onComplete: commit,
+			duration: sideways(side) ? 0.2 : 0.32,
+			ease: sideways(side) ? "power2.out" : "power2.in",
 		});
 	};
 
@@ -320,6 +330,7 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 			onClickCapture={(e) => { if (dragged.current) { e.preventDefault(); e.stopPropagation(); dragged.current = false; } }}
 			className="deck isolate absolute inset-0 touch-none overflow-hidden bg-(--bg)"
 		>
+			<div ref={tint} className="absolute inset-0 bg-(--card) opacity-0 transition-opacity duration-300" />
 			<header className="pointer-events-none absolute inset-x-0 top-0 flex h-17 items-center justify-between px-4 wide:px-8">
 				<p className="display invisible pl-14 text-xl wide:visible">ClubHub</p>
 				{posters.length > 1 && <p className="text-sm font-medium tabular-nums"><span key={at} className="tick inline-block font-semibold">{at + 1}</span><span className="text-(--soft-ink)"> of {posters.length}</span></p>}
@@ -330,6 +341,7 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 				{posters.map((poster) => shown.includes(poster.id) && (
 					<div key={poster.id} ref={layer(poster.id)} className="absolute inset-0">
 						<Poster poster={poster} onDetails={() => onDetails(poster)} onEdit={() => onEdit(poster)} />
+						<Stamps />
 					</div>
 				))}
 				{front === END && (

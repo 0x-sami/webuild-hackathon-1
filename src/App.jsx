@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import gsap from "gsap";
 import { CalendarDays, Layers, MessagesSquare, Users } from "lucide-react";
 import { sendAssistantMessage } from "./assistantApi";
@@ -13,7 +13,6 @@ import PersonAvatar from "./components/PersonAvatar";
 import PosterDeck from "./components/PosterDeck";
 import PosterEditor from "./components/PosterEditor";
 import SettingsView from "./components/SettingsView";
-import Receipt from "./components/Receipt";
 import ViewPanel from "./components/ViewPanel";
 import { asPerson, loadAccount, useAccount } from "./lib/account";
 import { reducedMotion } from "./lib/motion";
@@ -59,7 +58,6 @@ function ClubHub({ user })
 	const queue = useMemo(() => posters.filter(({ id }) => !joined.includes(id) && !passed.includes(id)), [posters, joined, passed]);
 	const current = queue.find(({ id }) => id === currentId) ?? queue[0];
 	const details = posters.find(({ id }) => id === detailsId) ?? null;
-	const receipt = useRef(null);
 	const handled = posters.find(({ id }) => id === notice?.posterId);
 	const tickets = posters.filter(({ id }) => joined.includes(id)).length;
 
@@ -72,32 +70,11 @@ function ClubHub({ user })
 	useEffect(() =>
 	{
 		if (!notice) return;
-		let tween;
-		const timer = setTimeout(() =>
-		{
-			// A saved ticket is put away under Clubs, which hops when it lands.
-			const tab = document.querySelector("[data-section=clubs]");
-			if (!notice.saved || !receipt.current || reducedMotion()) return setNotice(null);
-			const from = receipt.current.getBoundingClientRect();
-			const to = tab.getBoundingClientRect();
-			tween = gsap.to(receipt.current, {
-				x: to.x + to.width / 2 - from.x - from.width / 2,
-				y: to.y + to.height / 2 - from.y - from.height / 2,
-				scale: 0.12,
-				duration: 0.55,
-				ease: "power2.in",
-				onComplete: () =>
-				{
-					setNotice(null);
-					gsap.fromTo(tab.firstElementChild, { y: 0 }, { keyframes: { y: [0, -9, 0, -3, 0] }, duration: 0.5, clearProps: "transform" });
-				},
-			});
-		}, NOTICE_MS);
-		return () =>
-		{
-			clearTimeout(timer);
-			tween?.kill();
-		};
+		// The tab where the ticket now is hops, so people know where to look for it.
+		const icon = document.querySelector("[data-section=clubs]").firstElementChild;
+		if (notice.saved && !reducedMotion()) gsap.fromTo(icon, { y: 0 }, { keyframes: { y: [0, -12, 0, -5, 0] }, duration: 0.6, delay: 0.35, clearProps: "transform" });
+		const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+		return () => clearTimeout(timer);
 	}, [notice]);
 
 	useEffect(() =>
@@ -189,7 +166,7 @@ function ClubHub({ user })
 	];
 
 	return (
-		<main style={theme(current?.seed ?? DEFAULT_SEED)} className="relative h-dvh min-w-80 overflow-hidden bg-(--surface) text-(--ink)">
+		<main style={theme(current?.seed ?? DEFAULT_SEED)} className="relative h-dvh min-w-80 overflow-clip bg-(--surface) text-(--ink)">
 			{ready && (
 				<div inert={view !== "posters"} className="appear">
 					<PosterDeck
@@ -237,16 +214,11 @@ function ClubHub({ user })
 				<PersonAvatar person={asPerson(user)} className="size-11 rounded-lg text-sm" />
 			</button>
 
-			<div role="status" className="pointer-events-none absolute inset-x-3 top-[max(0.5rem,env(safe-area-inset-top))] z-50 mx-auto max-w-96 wide:top-17 wide:right-8 wide:left-auto wide:w-80">
-				{handled && <Receipt key={`${handled.id}-${notice.saved}`} ref={receipt} poster={handled} text={notice.saved ? "Ticket saved" : "Skipped"} onOpen={() => openDetails(handled)} onUndo={undo} />}
-				{notice?.text && <p key={notice.text} className="receipt mx-auto w-fit rounded-xl border border-(--line) bg-(--surface) px-5 py-3 font-semibold wide:mr-0">{notice.text}</p>}
-			</div>
-
 			<div className="pointer-events-none absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 *:*:pointer-events-auto">
 				<FloatingNav sections={sections} active={view} onSelect={(id) => { setView(id); setNotice(null); }} onCreate={create} />
 			</div>
 
-			<DynamicIsland onSend={sendAssistantMessage} />
+			<DynamicIsland onSend={sendAssistantMessage} notice={notice} poster={handled} onOpen={() => openDetails(handled)} onUndo={undo} />
 
 			<ClubDetails
 				poster={details}

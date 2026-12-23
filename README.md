@@ -4,7 +4,7 @@ ClubHub is a React/Vite student club experience with an optional Lea assistant. 
 
 ## The app
 
-Each announcement is a card in a deck. Swipe it (or use the arrow keys, wheel or buttons): left and right browse, up is "I'm in", down is "Not for me". Saying yes saves a ticket, and both can be undone. Each button sits where its swipe leads, fills up as the card is pulled and turns black once letting go counts. The first visit shows the moves (`clubhub.deck-hint` in `localStorage`).
+Each announcement is a card in a deck. Swipe it (or use the arrow keys, wheel or buttons): left and right browse, up is "I'm in", down is "Not for me". Saying yes saves a ticket, and both can be undone. Quiet hints around the card say where each swipe leads; pulling up or down stamps the answer on the card, which turns black once letting go counts. The island at the top holds Lea and announces what just happened. The first visit shows the moves (`clubhub.deck-hint` in `localStorage`).
 
 Anyone can make a poster with **New poster**: upload a photo, drag and zoom it into place, choose its shape, colour and title font (text limits are in `src/lib/limits.js`), and list the people behind it. Pages are black on off-white; each poster adds one soft colour, taken from the photo by default.
 

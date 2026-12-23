@@ -186,32 +186,52 @@ button:disabled {
   .deck-left { grid-area: left; margin: 0; }
 }
 
-.control {
-  scale: calc(1 + var(--pull, 0) * 0.05);
-  transition: scale 260ms cubic-bezier(0.3, 2.2, 0.5, 1), opacity 150ms;
+.control { transition: opacity 200ms, color 150ms; }
+.control:disabled { opacity: 0.35; }
+
+/* While a card is held the hints step aside. Up and down are answered by the stamp on the card, and
+   sideways by the chevron it is heading for. */
+[data-pulling] .control { opacity: 0; }
+[data-pulling] .control[data-active]:is([data-side="left"], [data-side="right"]) { opacity: 1; }
+
+.chevron { scale: calc(1 + var(--pull, 0) * 0.6); transition: scale 260ms cubic-bezier(0.3, 2.2, 0.5, 1); }
+[data-armed] { color: var(--ink); }
+[data-armed] .chevron { scale: 2.1; }
+
+/* Comes down onto the card as it is pulled, and lands with a thump when letting go counts. */
+.stamp {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.35em 0.6em;
+  border: 3px solid var(--ink);
+  border-radius: 0.4em;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: clamp(1.75rem, 5.2dvh, 3rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  opacity: calc(var(--pull, 0) * 3.5 - 0.7);
+  scale: calc(1.5 - var(--pull, 0) * 0.5);
 }
 
-.control:disabled { opacity: 0.35; }
-.control[data-armed] { scale: 1.16; }
-
-/* Solid once letting go counts, whatever colour the card behind it is. */
-.control-face { transition: background-color 120ms, color 120ms; }
-[data-armed] .control-face { background: var(--ink); color: var(--surface); }
-[data-armed] .control-fill { opacity: 0; }
-
-.control-fill { transition: transform 90ms linear; }
-[data-side="up"] .control-fill { transform: scaleY(var(--pull, 0)); transform-origin: bottom; }
-[data-side="down"] .control-fill { transform: scaleY(var(--pull, 0)); transform-origin: top; }
-[data-side="left"] .control-fill { transform: scaleX(var(--pull, 0)); transform-origin: right; }
-[data-side="right"] .control-fill { transform: scaleX(var(--pull, 0)); transform-origin: left; }
+.stamp svg { width: 0.95em; height: 0.95em; }
+[data-stamp="up"] { rotate: -7deg; }
+[data-stamp="down"] { rotate: 6deg; }
+.stamp[data-armed] { background: var(--ink); color: var(--surface); animation: thump 420ms cubic-bezier(0.2, 1, 0.3, 1); }
+@keyframes thump { from { scale: 1.45; } 45% { scale: 0.92; } 72% { scale: 1.05; } }
 
 /* Used: yes hops and throws paper chads, no shakes its head, the arrows lean the way they point. */
-[data-done="up"] { animation: hop 600ms ease-out, inked 900ms ease-in; }
-[data-done="down"] { animation: shake 500ms ease-in-out, inked 900ms ease-in; }
-[data-done="left"] { animation: lean 350ms ease-out, inked 500ms ease-in; }
-[data-done="right"] { animation: lean 350ms ease-out, inked 500ms ease-in; --lean: -8px; }
+[data-done] { color: var(--ink); }
+[data-done] .control-key { animation: inked 900ms ease-in; }
+[data-done="up"] { animation: hop 600ms ease-out; }
+[data-done="down"] { animation: shake 500ms ease-in-out; }
+[data-done="left"] { animation: lean 350ms ease-out; }
+[data-done="right"] { animation: lean 350ms ease-out; --lean: -10px; }
 
-@keyframes inked { 0%, 60% { background: var(--ink); color: var(--surface); } }
+@keyframes inked { 0%, 60% { scale: 1.4; background: var(--ink); color: var(--surface); } }
 @keyframes hop { 25% { transform: translateY(-12px) rotate(-3deg); } 55% { transform: translateY(2px) scale(1.05, 0.92); } 78% { transform: translateY(-3px); } }
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 @keyframes lean { 40% { transform: translateX(var(--lean, 8px)); } }
@@ -220,27 +240,24 @@ button:disabled {
   position: absolute;
   inset: calc(50% - 5px) auto auto calc(50% - 5px);
   z-index: -1;
-  width: 10px;
-  height: 10px;
   border: 1px solid var(--ink);
   border-radius: 50%;
   background: var(--card);
-  animation: chad 800ms cubic-bezier(0.1, 0.7, 0.3, 1) both;
+  animation: chad 1100ms cubic-bezier(0.1, 0.75, 0.3, 1) both;
 }
 
 .chad:nth-child(3n) { border-radius: 2px; background: var(--ink); }
 
 @keyframes chad {
   60% { opacity: 1; }
-  100% { transform: translate(var(--dx), calc(var(--dy) + 26px)) rotate(var(--turn)); opacity: 0; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 60px)) rotate(var(--turn)); opacity: 0; }
 }
 
 .tick { animation: tick 350ms var(--out); }
 @keyframes tick { from { transform: translateY(70%); opacity: 0; } }
 
-/* Prints out of the top edge, where the card went. */
-.receipt { animation: receipt 550ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
-@keyframes receipt { from { transform: translateY(-130%); } }
+/* The outline has to come from outside, because the island itself is cut out. */
+.island { filter: drop-shadow(0 0 0.75px rgb(0 0 0 / 45%)) drop-shadow(0 6px 14px rgb(0 0 0 / 8%)); }
 
 .appear {
   animation: appear 700ms ease-out backwards;
