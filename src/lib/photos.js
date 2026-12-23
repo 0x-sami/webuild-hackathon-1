@@ -38,8 +38,10 @@ export async function preparePhoto(file, { max = 1600, square = false } = {})
 
 const urls = new WeakMap();
 
+// Photos are blobs, except those of the clubs' own posters, which are files in public/.
 export function photoUrl(blob)
 {
+	if (typeof blob === "string") return `${import.meta.env.BASE_URL}${blob}`;
 	if (!urls.has(blob)) urls.set(blob, URL.createObjectURL(blob));
 	return urls.get(blob);
 }

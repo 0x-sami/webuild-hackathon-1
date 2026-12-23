@@ -20,7 +20,7 @@ function Notice({ notice: { text, saved }, poster, onOpen, onUndo })
 	return (
 		<div className="flex h-full items-center gap-1 pr-2 pl-2.5">
 			<button type="button" onClick={onOpen} aria-label={`Details for ${poster.event.title}`} className="flex h-full min-w-0 flex-1 items-center gap-3 text-left focus-visible:-outline-offset-8">
-				<span style={theme(poster.seed)} className="grid size-11 shrink-0 place-items-center rounded-full bg-(--card) text-xl font-semibold tracking-[-0.05em] text-(--ink)" aria-hidden="true">{eventDay(poster.event)}</span>
+				<span style={theme(poster.seed)} className="grid size-11 shrink-0 place-items-center rounded-full bg-(--card) text-xl font-semibold tracking-[-0.05em] text-(--ink)" aria-hidden="true">{eventDay(poster.event) || "?"}</span>
 				<span className="min-w-0 leading-tight">
 					<span className="flex items-center gap-1.5 font-semibold"><Icon size={16} strokeWidth={3} aria-hidden="true" />{saved ? "Ticket saved" : "Skipped"}</span>
 					<span className="block truncate text-sm text-(--soft-ink)">{poster.event.title}</span>

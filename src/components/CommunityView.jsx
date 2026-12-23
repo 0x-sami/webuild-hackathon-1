@@ -1,23 +1,10 @@
-import { useState } from "react";
 import { ChevronRight, MessagesSquare } from "lucide-react";
 import { CLUBS, GENERAL } from "../lib/communities";
 import { theme } from "../lib/theme";
+import ClubBanner from "./ClubBanner";
 import CommunityChat from "./CommunityChat";
 
 const CARD = "press overflow-hidden rounded-2xl border border-(--line) bg-(--surface) text-left text-(--ink) hover:bg-(--tonal)";
-
-// The club's banner, or its name in large letters while there is no picture.
-function Banner({ name, banner })
-{
-	const [missing, setMissing] = useState(false);
-	return (
-		<span className="@container relative grid aspect-video w-full shrink-0 place-items-center overflow-hidden border-b border-(--line) bg-(--card)" aria-hidden="true">
-			{missing
-				? <span className="display text-[14cqw]">{name}</span>
-				: <img src={`${import.meta.env.BASE_URL}${banner}`} alt="" draggable="false" onError={() => setMissing(true)} className="absolute inset-0 size-full object-cover" />}
-		</span>
-	);
-}
 
 // The chat for everyone and the clubs' communities, or the discussion of the one that was picked.
 function CommunityView({ room, onOpen })
@@ -40,14 +27,14 @@ function CommunityView({ room, onOpen })
 						<ChevronRight size={22} className="shrink-0" aria-hidden="true" />
 					</button>
 				</li>
-				{CLUBS.map(({ room: id, name, banner, seed }) => (
+				{CLUBS.map(({ room: id, name, club, banner, logo, seed }) => (
 					<li key={id} className="grid">
 						<button type="button" onClick={() => onOpen(id)} style={theme(seed)} className={`${CARD} flex flex-col`}>
-							<Banner name={name} banner={banner} />
+							<ClubBanner club={club} banner={banner} logo={logo} />
 							<span className="flex w-full items-center gap-2 p-3 wide:p-4">
 								<span className="min-w-0 flex-1">
-									<span className="display block truncate py-0.5 text-lg wide:text-2xl">{name}</span>
-									<span className="block truncate text-sm text-(--soft-ink)">Made by {name}</span>
+									<span className="display block py-0.5 text-lg wide:text-2xl">{name}</span>
+									<span className="block truncate text-sm text-(--soft-ink)">Made by {club}</span>
 								</span>
 								<ChevronRight size={20} className="hidden shrink-0 sm:block" aria-hidden="true" />
 							</span>

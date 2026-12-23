@@ -30,9 +30,13 @@ function Poster({ poster, onDetails, onEdit })
 			<div className="@container flex-none px-5 pt-1 short:flex short:min-w-0 short:flex-1 short:flex-col short:justify-center short:pt-0">
 				<NoticeTitle text={event.title} fontId={poster.font} />
 				<div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-4 border-y border-(--line) py-2.5 leading-tight">
-					<span className="text-5xl leading-[0.85] font-semibold tracking-[-0.06em]">{eventDay(event)}</span>
-					<p className="min-w-0"><span className="block font-semibold"><span className="@[16.5rem]:hidden">{eventWeekday(event)}</span><span className="hidden @[16.5rem]:inline">{eventLongWeekday(event)}</span></span><span className={`${LABEL} truncate`}>{eventMonth(event)}</span></p>
-					<p className="min-w-0"><span className="block font-semibold tabular-nums">{eventTime(event)}</span><span className={`${LABEL} truncate`}>{event.location}</span></p>
+					{event.start ? (
+						<>
+							<span className="text-5xl leading-[0.85] font-semibold tracking-[-0.06em]">{eventDay(event)}</span>
+							<p className="min-w-0"><span className="block font-semibold"><span className="@[16.5rem]:hidden">{eventWeekday(event)}</span><span className="hidden @[16.5rem]:inline">{eventLongWeekday(event)}</span></span><span className={`${LABEL} truncate`}>{eventMonth(event)}</span></p>
+						</>
+					) : <p className="col-span-2 font-semibold">Date TBA</p>}
+					<p className="min-w-0"><span className="block font-semibold tabular-nums">{eventTime(event) || "Time TBA"}</span><span className={`${LABEL} truncate`}>{event.location || "Place TBA"}</span></p>
 				</div>
 				<button type="button" onClick={onDetails} aria-label={`Details for ${event.title}`} className="flex w-full items-center gap-2 py-3 text-left focus-visible:-outline-offset-2">
 					<HostStrip poster={poster} />

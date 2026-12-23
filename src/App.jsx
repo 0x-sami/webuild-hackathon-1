@@ -18,7 +18,7 @@ import TicketsView from "./components/TicketsView";
 import ViewPanel from "./components/ViewPanel";
 import { loadAccount, logOut, useAccount } from "./lib/account";
 import { reducedMotion } from "./lib/motion";
-import { blankPoster, loadPosters, removePosters, restoreSamples, savePoster, usePosters } from "./lib/posters";
+import { blankPoster, loadPosters, removePosters, savePoster, usePosters } from "./lib/posters";
 import { DEFAULT_SEED, theme } from "./lib/theme";
 
 // Followed by the user's id, so people sharing a browser keep their own tickets.
@@ -155,13 +155,6 @@ function ClubHub({ user })
 		setNotice({ text: "Poster deleted" });
 	};
 
-	const removeSamples = () =>
-	{
-		const ids = posters.filter((poster) => !poster.mine).map(({ id }) => id);
-		setJoined((now) => now.filter((id) => !ids.includes(id)));
-		removePosters(ids);
-	};
-
 	const sections = [
 		{ id: "posters", label: "Discover", icon: Layers },
 		{ id: "events", label: "What's on", icon: CalendarDays },
@@ -192,12 +185,7 @@ function ClubHub({ user })
 				<EventsView posters={posters} joined={joined} onDetails={openDetails} />
 			</ViewPanel>
 			<ViewPanel open={view === "clubs"} label="Clubs">
-				<ClubsView
-					posters={posters}
-					onDetails={openDetails}
-					onRemoveSamples={removeSamples}
-					onRestoreSamples={() => restoreSamples().catch(() => setNotice({ text: "The examples couldn't be loaded. Try again." }))}
-				/>
+				<ClubsView posters={posters} onDetails={openDetails} onCommunity={(id) => { setRoom(id); setView("community"); }} />
 			</ViewPanel>
 			<ViewPanel open={view === "community"} label="Communities">
 				<CommunityView room={room} onOpen={setRoom} />

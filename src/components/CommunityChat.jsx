@@ -11,7 +11,7 @@ const NEAR = 80;
 const day = (at) => new Date(at).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
 // The discussion in one community.
-function CommunityChat({ community: { room, name, banner }, onBack })
+function CommunityChat({ community: { room, name, club }, onBack })
 {
 	const { user: me } = useAccount();
 	const { messages, online, status } = useRoom(room);
@@ -52,7 +52,7 @@ function CommunityChat({ community: { room, name, banner }, onBack })
 				<button type="button" autoFocus onClick={onBack} aria-label="Back to communities" className="press -ml-2.5 grid size-11 shrink-0 place-items-center hover:bg-(--tonal)"><ArrowLeft size={22} aria-hidden="true" /></button>
 				<div className="min-w-0 flex-1">
 					<h2 className="display truncate py-0.5 text-2xl">{name}</h2>
-					{banner && <p className="truncate text-sm leading-tight text-(--soft-ink)">Made by {name}</p>}
+					{club && <p className="truncate text-sm leading-tight text-(--soft-ink)">Made by {club}</p>}
 				</div>
 				<p role="status" className="shrink-0 text-sm font-semibold">{status === "live" ? `${online} here now` : status === "offline" ? "Reconnecting…" : "Connecting…"}</p>
 			</header>

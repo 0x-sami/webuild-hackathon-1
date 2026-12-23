@@ -9,7 +9,7 @@ Each announcement is a card in a deck. Swipe it (or use the arrow keys, wheel or
 Anyone can make a poster with **Create a poster** in their Profile: upload a photo, drag and zoom it into place, choose its shape, colour and title font (text limits are in `src/lib/limits.js`), and list the people behind it. Pages are black on off-white; each poster adds one soft colour, taken from the photo by default.
 
 - **Posters, photos and tickets are stored only in the current browser** (IndexedDB and `localStorage`). Other people cannot see them yet. To share posters, replace `readAll`, `write` and `erase` in `src/lib/posters.js` with calls to a server.
-- `public/sample-posters.json` holds the example clubs, loaded once on the first visit. The people in it are made up. Users can remove them under Clubs.
+- `src/lib/clubPosters.js` holds the real clubs' posters, with their pictures in `public/`. They are part of the app, so everyone sees them.
 - `src/lib/theme.js` turns a colour into a poster's ink and `src/lib/fonts.js` lists the title fonts, matched by capital height so every title looks the same size; `src/components/PosterCard.jsx` draws the picture side of a poster and `PosterEditor.jsx` edits it.
 - With `prefers-reduced-motion`, cards are still and swap without animation.
 
@@ -24,7 +24,7 @@ Any 42 account from any campus can log in.
 
 ## Communities
 
-**Communities** lists General and the clubs' communities, which are set in `src/lib/communities.js` with their banners in `public/communities/`; opening one shows its live chat, which everyone can read and write in. Every poster has **Threads** (comments with likes and replies) beside its details. `server/community.js` sends messages live and takes the name and photo from the login, never from the browser. People can delete their own messages; there are no moderators.
+**Communities** lists General and the clubs' communities, which are set, together with the clubs themselves, in `src/lib/communities.js` with their banners in `public/` (such as `WeBuild_Banner.png`); opening one shows its live chat, which everyone can read and write in. Every poster has **Threads** (comments with likes and replies) beside its details. `server/community.js` sends messages live and takes the name and photo from the login, never from the browser. People can delete their own messages; there are no moderators.
 
 Accounts and messages are kept in `data/` as JSON files (not committed). That suits one server; several copies at once would need a database.
 

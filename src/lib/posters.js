@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from "react";
+import { CLUB_POSTERS } from "./clubPosters";
+import { CLUBS } from "./communities";
 import { DEFAULT_FONT } from "./fonts";
 import { DEFAULT_SEED } from "./theme";
 
 // Posters live in this browser's IndexedDB, photos included. To share them between people, replace
 // `readAll`, `write` and `erase` with calls to a server; nothing else knows where posters come from.
+// The clubs' own posters (clubPosters.js) are part of the app and never stored.
 const DATABASE = "clubhub";
-const SAMPLES_URL = `${import.meta.env.BASE_URL}sample-posters.json`;
-const SAMPLES_LOADED = "clubhub.samples-loaded";
 
 let state = { posters: [], ready: false };
 const listeners = new Set();
@@ -61,13 +62,6 @@ async function erase(ids)
 
 const ordered = (posters) => [...posters].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0) || String(a.id).localeCompare(String(b.id)));
 
-async function fetchSamples()
-{
-	const response = await fetch(SAMPLES_URL);
-	if (!response.ok) throw new Error("no samples");
-	return response.json();
-}
-
 async function load()
 {
 	let posters = [];
@@ -82,19 +76,11 @@ async function load()
 		database = null;
 	}
 
-	try
-	{
-		if (!localStorage.getItem(SAMPLES_LOADED))
-		{
-			const samples = await fetchSamples();
-			await write(samples).catch(() => {});
-			localStorage.setItem(SAMPLES_LOADED, "yes");
-			posters = [...posters, ...samples];
-		}
-	}
-	catch { /* The app works without samples. */ }
+	// Earlier versions stored made-up example posters here.
+	const examples = posters.filter((poster) => !poster.mine).map(({ id }) => id);
+	if (examples.length > 0) erase(examples).catch(() => {});
 
-	publish(ordered(posters));
+	publish(ordered([...CLUB_POSTERS, ...posters.filter((poster) => poster.mine)]));
 }
 
 export const loadPosters = () => (loading ??= load());
@@ -118,13 +104,6 @@ export async function removePosters(ids)
 {
 	publish(state.posters.filter(({ id }) => !ids.includes(id)));
 	await erase(ids).catch(() => {});
-}
-
-export async function restoreSamples()
-{
-	const samples = await fetchSamples();
-	publish(ordered([...state.posters.filter((poster) => poster.mine), ...samples]));
-	await write(samples).catch(() => {});
 }
 
 const subscribe = (listener) =>
@@ -154,19 +133,22 @@ const SUMMARY_LIMIT = 6000;
 
 // Plain-text facts for Lea, which only names clubs and events it has been given. Hosts are left out:
 // people's names have no business being sent to a language model.
-export const clubSummary = () => state.posters.map(({ club, event }) =>
+export const clubSummary = () => [`Clubs, each with its community: ${CLUBS.map(({ club, name }) => `${club} (${name})`).join(", ")}.`, ...state.posters.map(({ club, event }) =>
 	[
 		`${club.name}: ${club.description} ${club.about}`,
-		`Next event: "${event.title}" on ${eventDate(event)} at ${eventTime(event)}, ${event.location}. ${event.summary} ${event.details}`,
+		`Event: "${event.title}", ${eventDate(event) || "date to be announced"}, ${eventTime(event) || "time to be announced"}, ${event.location || "place to be announced"}. ${event.summary} ${event.details}`,
 	].join(" "),
-).join("\n").slice(0, SUMMARY_LIMIT);
+)].join("\n").slice(0, SUMMARY_LIMIT);
 
 const format = (options) =>
 {
 	const formatter = new Intl.DateTimeFormat("en-GB", options);
 	return ({ start }) =>
 	{
-		const date = new Date(start);
+		// A date alone would be read as midnight UTC.
+		const timed = start.includes("T");
+		if (options.hour && !timed) return "";
+		const date = new Date(timed ? start : `${start}T00:00`);
 		return Number.isNaN(date.getTime()) ? "" : formatter.format(date);
 	};
 };
