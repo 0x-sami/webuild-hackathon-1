@@ -1,4 +1,4 @@
-import { Hct, QuantizerCelebi, Score, TonalPalette, argbFromHex, hexFromArgb } from "@material/material-color-utilities";
+import { Hct, QuantizerCelebi, SchemeTonalSpot, Score, TonalPalette, argbFromHex, hexFromArgb } from "@material/material-color-utilities";
 
 export const DEFAULT_SEED = "#7C6BC4";
 export const SEEDS = ["#E8825A", "#D4709B", "#A673C9", "#6C6BD0", "#4F9BC4", "#3FA39B", "#4FA47A", "#C99A2E"];
@@ -43,6 +43,22 @@ export function theme(seed)
 		});
 	}
 	return cache.get(key);
+}
+
+// The Material You roles the login page uses, all made from one colour.
+export function materialTheme(seed = DEFAULT_SEED)
+{
+	const scheme = new SchemeTonalSpot(Hct.fromInt(argbFromHex(seed)), false, 0);
+	return {
+		"--primary": hexFromArgb(scheme.primary),
+		"--on-primary": hexFromArgb(scheme.onPrimary),
+		"--primary-fixed-dim": hexFromArgb(scheme.primaryFixedDim),
+		"--on-primary-fixed": hexFromArgb(scheme.onPrimaryFixed),
+		"--on-primary-fixed-variant": hexFromArgb(scheme.onPrimaryFixedVariant),
+		"--surface": hexFromArgb(scheme.surface),
+		"--error-container": hexFromArgb(scheme.errorContainer),
+		"--on-error-container": hexFromArgb(scheme.onErrorContainer),
+	};
 }
 
 // The most characteristic colours of a picture, best first.
