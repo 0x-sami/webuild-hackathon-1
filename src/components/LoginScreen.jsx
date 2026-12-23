@@ -31,7 +31,7 @@ const BARS = (
 function Barcode({ as: Tag = "button", children, ...props })
 {
 	return (
-		<Tag {...props} className="press relative block size-full overflow-hidden rounded-lg border-2 border-(--ink) bg-white text-(--ink) enabled:hover:bg-(--ink) enabled:hover:text-white [a&]:hover:bg-(--ink) [a&]:hover:text-white">
+		<Tag {...props} className="relative block size-full overflow-hidden rounded-lg border border-(--line) bg-white">
 			{BARS}
 			<span className="absolute bottom-0 left-1/2 flex h-11 -translate-x-1/2 items-center gap-2 bg-inherit px-3 text-lg font-semibold whitespace-nowrap">{children}</span>
 		</Tag>
