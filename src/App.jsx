@@ -21,7 +21,7 @@ import { DEFAULT_SEED, theme } from "./lib/theme";
 
 // Followed by the user's id, so people sharing a browser keep their own tickets.
 const STORAGE_KEY = "clubhub.tickets";
-const NOTICE_MS = 4500;
+const NOTICE_MS = 6500;
 
 loadAccount();
 loadPosters();
