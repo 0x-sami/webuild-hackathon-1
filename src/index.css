@@ -194,15 +194,17 @@ button:disabled {
   --half-second: right / 51% 100% no-repeat;
   display: grid;
   grid-template-rows: 1fr var(--stub);
-  border: 2px solid var(--ink);
-  background: radial-gradient(circle 13px at var(--first), var(--ink) 96%, #0000) border-box,
-    radial-gradient(circle 13px at var(--second), var(--ink) 96%, #0000) border-box, #fff;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: radial-gradient(circle 12px at var(--first), var(--line) 96%, #0000) border-box,
+    radial-gradient(circle 12px at var(--second), var(--line) 96%, #0000) border-box, #fff;
   mask: radial-gradient(circle 11px at var(--first), #0000 96%, #000) var(--half-first),
     radial-gradient(circle 11px at var(--second), #0000 96%, #000) var(--half-second);
 }
 
 .entry-stub {
-  border-top: 2px dashed var(--ink);
+  border-top: 1px dashed var(--line);
 }
 
 @media (max-height: 560px) {
@@ -217,7 +219,7 @@ button:disabled {
 
   .entry-stub {
     border-top: 0;
-    border-left: 2px dashed var(--ink);
+    border-left: 1px dashed var(--line);
   }
 }
 

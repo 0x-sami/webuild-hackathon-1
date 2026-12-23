@@ -48,21 +48,17 @@ function LoginScreen()
 		: "Login isn't set up yet. Add FORTYTWO_UID and FORTYTWO_SECRET to .env on the server.";
 
 	return (
-		<main style={COLORS} className="h-dvh min-w-80 overflow-y-auto bg-linear-to-b/oklab from-(--primary-fixed-dim) to-(--surface) text-(--ink)">
+		<main style={COLORS} className="h-dvh min-w-80 overflow-y-auto bg-(--paper) text-(--ink)">
 			<div className="flex min-h-full items-center justify-center p-4">
 				<div className="entry-ticket notice w-full max-w-sm short:max-w-2xl">
 					<div className="flex min-w-0 flex-col">
-						<div className="flex-1 p-6">
+						<div className="flex flex-1 items-center gap-4 px-6 py-10">
 							{APP_LOGO
-								? <img src={APP_LOGO} alt="" className="size-24 border-2 border-(--ink) object-cover" />
-								: <div className="grid size-24 place-items-center border-2 border-dashed border-(--ink) bg-(--primary-fixed-dim) text-sm font-medium" aria-hidden="true">Logo</div>}
-							<h1 className="display mt-6 text-5xl wrap-anywhere short:mt-4">{APP_NAME}</h1>
+								? <img src={APP_LOGO} alt="" className="size-16 shrink-0 rounded-[12px] object-cover" />
+								: <div className="grid size-16 shrink-0 place-items-center rounded-[12px] bg-(--accent) text-sm font-medium" aria-hidden="true">Logo</div>}
+							<h1 className="display min-w-0 text-4xl wrap-anywhere">{APP_NAME}</h1>
 						</div>
-						{problem && <p role="alert" className="border-t-2 border-(--ink) bg-(--error-container) px-6 py-3 font-medium text-(--on-error-container)">{problem}</p>}
-						<dl className="grid grid-cols-2 border-t-2 border-(--ink) leading-snug font-semibold">
-							<div className="px-6 py-3"><dt className="text-sm font-normal">Valid for</dt><dd>Every club</dd></div>
-							<div className="border-l-2 border-(--ink) px-6 py-3"><dt className="text-sm font-normal">Admits</dt><dd>One student</dd></div>
-						</dl>
+						{problem && <p role="alert" className="mx-6 mb-6 rounded-[12px] bg-(--error-container) px-4 py-3 text-(--on-error-container)">{problem}</p>}
 					</div>
 					<div className="entry-stub p-6">
 						{offline ? <Barcode type="button" onClick={loadAccount}>Try again</Barcode>

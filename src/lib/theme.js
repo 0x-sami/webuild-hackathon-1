@@ -45,14 +45,15 @@ export function theme(seed)
 	return cache.get(key);
 }
 
-// The login page: Material You colours made from one seed, printed on in black.
+// The login page: off-white paper and one soft Material You accent, made from the seed.
 export function materialTheme(seed = DEFAULT_SEED)
 {
 	const scheme = new SchemeTonalSpot(Hct.fromInt(argbFromHex(seed)), false, 0);
 	return {
+		"--paper": "#F7F6F2",
+		"--line": "#C9C7C0",
 		"--ink": INK,
-		"--primary-fixed-dim": hexFromArgb(scheme.primaryFixedDim),
-		"--surface": hexFromArgb(scheme.surface),
+		"--accent": hexFromArgb(scheme.primaryFixed),
 		"--error-container": hexFromArgb(scheme.errorContainer),
 		"--on-error-container": hexFromArgb(scheme.onErrorContainer),
 	};
