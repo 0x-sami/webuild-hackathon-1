@@ -331,13 +331,13 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 			className="deck isolate absolute inset-0 touch-none overflow-hidden bg-(--bg)"
 		>
 			<div ref={tint} className="absolute inset-0 bg-(--card) opacity-0 transition-opacity duration-300" />
-			<header className="pointer-events-none absolute inset-x-0 top-0 flex h-17 items-center justify-between px-4 wide:px-8">
-				<p className="display invisible pl-14 text-xl wide:visible">ClubHub</p>
-				{posters.length > 1 && <p className="text-sm font-medium tabular-nums"><span key={at} className="tick inline-block font-semibold">{at + 1}</span><span className="text-(--soft-ink)"> of {posters.length}</span></p>}
+			<header className="pointer-events-none absolute inset-x-0 top-0 flex h-17 items-center px-4 wide:px-8">
+				<p className="display hidden text-xl wide:block short:hidden">ClubHub</p>
 			</header>
 
 			{front !== END && <DeckControl {...control("up")} className="deck-up" />}
 			<div className="deck-cards relative">
+				{posters.length > 1 && <p className="pointer-events-none absolute bottom-full left-1 mb-3 flex h-11 items-center gap-1 text-sm font-medium tabular-nums"><span key={at} className="tick inline-block font-semibold">{at + 1}</span><span className="text-(--soft-ink)">of {posters.length}</span></p>}
 				{posters.map((poster) => shown.includes(poster.id) && (
 					<div key={poster.id} ref={layer(poster.id)} className="absolute inset-0">
 						<Poster poster={poster} onDetails={() => onDetails(poster)} onEdit={() => onEdit(poster)} />
@@ -349,7 +349,7 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 						<article className={`${FACE} items-start justify-end border border-dashed border-(--soft-ink) bg-transparent! p-6`}>
 							<h2 className="display text-4xl"><span className="title-words whitespace-normal!">{empty ? "Make the first poster" : "You're all caught up"}</span></h2>
 							<p className="mt-3 text-lg leading-snug text-(--soft-ink)">
-								{empty ? "Add a photo, pick a shape and a colour, and tell people when to come." : "You've been through every poster. Your tickets are under Clubs."}
+								{empty ? "Add a photo, pick a shape and a colour, and tell people when to come." : "You've been through every poster. Your tickets are in the menu under your photo."}
 							</p>
 							<button type="button" onClick={empty ? onCreate : onRestart} className={`${FILLED} mt-6`}>{empty ? "Create a poster" : "Look again"}</button>
 						</article>

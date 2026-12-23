@@ -1,99 +1,60 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowDown } from "lucide-react";
-import { useAccount } from "../lib/account";
-import { clock, deleteMessage, useRoom } from "../lib/community";
-import Composer from "./Composer";
-import PersonAvatar from "./PersonAvatar";
+import { useState } from "react";
+import { ChevronRight, MessagesSquare } from "lucide-react";
+import { CLUBS, GENERAL } from "../lib/communities";
+import { theme } from "../lib/theme";
+import CommunityChat from "./CommunityChat";
 
-const SAME_RUN_MS = 5 * 60_000;
-const NEAR = 80;
+const CARD = "press overflow-hidden rounded-2xl border border-(--line) bg-(--surface) text-left text-(--ink) hover:bg-(--tonal)";
 
-const day = (at) => new Date(at).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-
-// One chat for everyone on ClubHub.
-function CommunityView()
+// The club's banner, or its name in large letters while there is no picture.
+function Banner({ name, banner })
 {
-	const { user: me } = useAccount();
-	const { messages, online, status } = useRoom("global");
-	const list = useRef(null);
-	const atEnd = useRef(true);
-	const [behind, setBehind] = useState(false);
-	const [error, setError] = useState(null);
-	const last = messages.at(-1);
+	const [missing, setMissing] = useState(false);
+	return (
+		<span className="@container relative grid aspect-video w-full shrink-0 place-items-center overflow-hidden border-b border-(--line) bg-(--card)" aria-hidden="true">
+			{missing
+				? <span className="display text-[14cqw]">{name}</span>
+				: <img src={`${import.meta.env.BASE_URL}${banner}`} alt="" draggable="false" onError={() => setMissing(true)} className="absolute inset-0 size-full object-cover" />}
+		</span>
+	);
+}
 
-	const toEnd = () => { list.current.scrollTop = list.current.scrollHeight; };
-
-	// Follows the conversation, unless someone has scrolled up to read.
-	useLayoutEffect(() =>
-	{
-		if (!last) return;
-		if (atEnd.current || last.author === me.id) toEnd();
-		else setBehind(true);
-	}, [last, me.id]);
-
-	// The list gets shorter when the message box grows or a phone keyboard opens.
-	useEffect(() =>
-	{
-		const observer = new ResizeObserver(() => { if (atEnd.current && list.current) toEnd(); });
-		observer.observe(list.current);
-		return () => observer.disconnect();
-	}, []);
-
-	const onScroll = () =>
-	{
-		const { scrollTop, scrollHeight, clientHeight } = list.current;
-		atEnd.current = scrollHeight - scrollTop - clientHeight < NEAR;
-		if (atEnd.current) setBehind(false);
-	};
+// The chat for everyone and the clubs' communities, or the discussion of the one that was picked.
+function CommunityView({ room, onOpen })
+{
+	const community = [GENERAL, ...CLUBS].find((other) => other.room === room);
+	if (community) return <CommunityChat key={room} community={community} onBack={() => onOpen(null)} />;
 
 	return (
-		<div className="flex h-full flex-col pt-13 pb-[calc(5.75rem+env(safe-area-inset-bottom))] wide:pt-0">
-			<header className="flex h-17 shrink-0 items-center justify-between border-b border-(--line) px-4 wide:pr-8 wide:pl-22 short:h-14">
-				<h2 className="display text-2xl">Community</h2>
-				<p role="status" className="text-sm font-semibold">{status === "live" ? `${online} here now` : status === "offline" ? "Reconnecting…" : "Connecting…"}</p>
-			</header>
-			<div className="relative min-h-0 flex-1">
-				<div ref={list} onScroll={onScroll} tabIndex={0} aria-label="Messages" className="h-full overflow-y-auto overscroll-contain bg-(--surface) px-4 focus-visible:-outline-offset-4">
-					<ol className="mx-auto flex min-h-full max-w-3xl flex-col justify-end py-4">
-						{status === "live" && messages.length === 0 && (
-							<li className="m-auto max-w-64 text-center text-(--soft-ink)"><b className="block text-2xl font-semibold text-(--ink)">Say hello</b>Everyone on ClubHub can read and write here.</li>
-						)}
-						{messages.map((message, i) =>
-						{
-							const before = messages[i - 1];
-							const newDay = !before || day(before.at) !== day(message.at);
-							const first = newDay || before.author !== message.author || before.name !== message.name || message.at - before.at > SAME_RUN_MS;
-							const mine = message.author === me.id;
-							return (
-								<li key={message.id} className={first ? "mt-4" : "mt-1"}>
-									{newDay && <p className="mb-4 flex items-center gap-3 text-sm text-(--soft-ink) before:h-px before:flex-1 before:bg-(--line) after:h-px after:flex-1 after:bg-(--line)">{day(message.at)}</p>}
-									<div className={`flex gap-3 ${mine ? "flex-row-reverse" : ""}`}>
-										{!mine && (first ? <PersonAvatar person={message} className="size-10 text-xs" /> : <span className="w-10 shrink-0" />)}
-										<div className={`flex max-w-[80%] min-w-0 flex-col ${mine ? "items-end" : "items-start"}`}>
-											{first && <p className="mb-1 text-sm"><b className="font-semibold">{mine ? "You" : message.name}</b>{!mine && message.fullName && ` ${message.fullName}`} <span className="text-(--soft-ink)">{clock(message.at)}</span></p>}
-											<div className={`flex items-center gap-1 ${mine ? "flex-row-reverse" : ""}`}>
-												<p className={`min-w-0 rounded-xl border border-(--line) px-3.5 py-2 leading-snug whitespace-pre-line wrap-anywhere ${mine ? "bg-(--ink) text-(--surface)" : "bg-(--surface)"}`}>{message.text}</p>
-												{mine && <button type="button" onClick={() => deleteMessage(message.id).then(() => setError(null), (problem) => setError(problem.message))} aria-label={`Delete "${message.text.slice(0, 40)}"`} className="h-9 shrink-0 px-2 text-sm font-semibold text-(--soft-ink) underline-offset-4 hover:text-(--ink) hover:underline">Delete</button>}
-											</div>
-										</div>
-									</div>
-								</li>
-							);
-						})}
-					</ol>
-				</div>
-				{behind && (
-					<button type="button" onClick={toEnd} className="press absolute inset-x-0 bottom-3 mx-auto flex h-11 w-fit items-center gap-2 border border-(--line) bg-(--card) px-4 text-sm font-semibold hover:bg-(--tonal)">
-						<ArrowDown size={16} aria-hidden="true" /> New messages
+		<div className="mx-auto max-w-4xl px-4 pt-20 pb-32">
+			<h2 className="display text-4xl wide:text-6xl">Communities</h2>
+			<p className="mt-3 max-w-md text-lg">Pick one to join the discussion.</p>
+			<ul className="mt-5 grid grid-cols-2 gap-3">
+				<li className="col-span-2 grid">
+					<button type="button" onClick={() => onOpen(GENERAL.room)} style={theme(GENERAL.seed)} className={`${CARD} flex items-center gap-4 p-4 wide:p-6`}>
+						<span className="grid size-16 shrink-0 place-items-center rounded-xl bg-(--card)" aria-hidden="true"><MessagesSquare size={30} strokeWidth={2} /></span>
+						<span className="min-w-0 flex-1">
+							<span className="display block text-2xl wide:text-3xl">{GENERAL.name}</span>
+							<span className="mt-1 block leading-snug text-(--soft-ink)">{GENERAL.about}</span>
+						</span>
+						<ChevronRight size={22} className="shrink-0" aria-hidden="true" />
 					</button>
-				)}
-			</div>
-			<div className="shrink-0 border-t border-(--line) px-4 py-3">
-				<div className="mx-auto max-w-3xl">
-					{error && <p role="alert" className="mb-2 text-sm font-semibold text-[#B3261E]">{error}</p>}
-					<Composer room="global" placeholder="Message everyone" />
-				</div>
-			</div>
+				</li>
+				{CLUBS.map(({ room: id, name, banner, seed }) => (
+					<li key={id} className="grid">
+						<button type="button" onClick={() => onOpen(id)} style={theme(seed)} className={`${CARD} flex flex-col`}>
+							<Banner name={name} banner={banner} />
+							<span className="flex w-full items-center gap-2 p-3 wide:p-4">
+								<span className="min-w-0 flex-1">
+									<span className="display block truncate py-0.5 text-lg wide:text-2xl">{name}</span>
+									<span className="block truncate text-sm text-(--soft-ink)">Made by {name}</span>
+								</span>
+								<ChevronRight size={20} className="hidden shrink-0 sm:block" aria-hidden="true" />
+							</span>
+						</button>
+					</li>
+				))}
+			</ul>
 		</div>
 	);
 }

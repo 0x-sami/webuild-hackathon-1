@@ -6,7 +6,7 @@ ClubHub is a React/Vite student club experience with an optional Lea assistant. 
 
 Each announcement is a card in a deck. Swipe it (or use the arrow keys, wheel or buttons): left and right browse, up is "I'm in", down is "Not for me". Saying yes saves a ticket, and both can be undone. Quiet hints around the card say where each swipe leads; pulling up or down stamps the answer on the card, which turns black once letting go counts. The island at the top holds Lea and announces what just happened. The first visit shows the moves (`clubhub.deck-hint` in `localStorage`).
 
-Anyone can make a poster with **New poster**: upload a photo, drag and zoom it into place, choose its shape, colour and title font (text limits are in `src/lib/limits.js`), and list the people behind it. Pages are black on off-white; each poster adds one soft colour, taken from the photo by default.
+Anyone can make a poster with **Create a poster** in their Profile: upload a photo, drag and zoom it into place, choose its shape, colour and title font (text limits are in `src/lib/limits.js`), and list the people behind it. Pages are black on off-white; each poster adds one soft colour, taken from the photo by default.
 
 - **Posters, photos and tickets are stored only in the current browser** (IndexedDB and `localStorage`). Other people cannot see them yet. To share posters, replace `readAll`, `write` and `erase` in `src/lib/posters.js` with calls to a server.
 - `public/sample-posters.json` holds the example clubs, loaded once on the first visit. The people in it are made up. Users can remove them under Clubs.
@@ -15,16 +15,16 @@ Anyone can make a poster with **New poster**: upload a photo, drag and zoom it i
 
 ## Logging in
 
-Everyone logs in with their 42 account; the server refuses the community and Lea to anyone who has not. `server/auth.js` sends people to 42, then keeps their login, name, photo and campus, and drops 42's token. Photos go through `server/photos.js`, because 42 only gives them to requests with a token. Changes on intra show up at the next login. **Settings** (the photo in the corner) has the profile, what others may see, animations, logging out, and deleting the account with everything it wrote.
+Everyone logs in with their 42 account; the server refuses the community and Lea to anyone who has not. `server/auth.js` sends people to 42, then keeps their login, name, photo and campus, and drops 42's token. Photos go through `server/photos.js`, because 42 only gives them to requests with a token. Changes on intra show up at the next login. The photo in the corner opens a menu with Settings, Tickets, Profile and Log out. **Settings** has what others may see, animations, logging out, and deleting the account with everything it wrote.
 
 1. Create an application on [intra](https://profile.intra.42.fr/oauth/applications/new). Its redirect URI must be exactly `http://localhost:5173/api/auth/callback/42` for local work. Add the deployed address on another line, such as `https://wittro.com/api/auth/callback/42`.
 2. Put its UID and secret in `.env` as `FORTYTWO_UID` and `FORTYTWO_SECRET` (`UID` and `SECRET` also work locally). 42 secrets expire, so expect to replace it from time to time.
 
 Any 42 account from any campus can log in.
 
-## Community
+## Communities
 
-**Community** is one chat for everyone, and every poster has **Threads** (comments with likes and replies) beside its details. `server/community.js` sends messages live and takes the name and photo from the login, never from the browser. People can delete their own messages; there are no moderators.
+**Communities** lists General and the clubs' communities, which are set in `src/lib/communities.js` with their banners in `public/communities/`; opening one shows its live chat, which everyone can read and write in. Every poster has **Threads** (comments with likes and replies) beside its details. `server/community.js` sends messages live and takes the name and photo from the login, never from the browser. People can delete their own messages; there are no moderators.
 
 Accounts and messages are kept in `data/` as JSON files (not committed). That suits one server; several copies at once would need a database.
 

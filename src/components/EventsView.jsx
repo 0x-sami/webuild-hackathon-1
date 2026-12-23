@@ -16,7 +16,7 @@ function EventsView({ posters, joined, onDetails })
 			{months.size === 0 && <p className="m-auto max-w-xs text-center text-lg">Nothing planned yet. New posters show up here by date.</p>}
 			{[...months].map(([month, days]) => (
 				<section key={month} className="flex flex-1 flex-col">
-					<h2 className="display flex h-17 shrink-0 items-center border-b border-(--line) px-4 text-2xl wide:pr-8 wide:pl-22">{month}</h2>
+					<h2 className="display flex h-17 shrink-0 items-center border-b border-(--line) px-4 text-2xl wide:pr-22 wide:pl-8">{month}</h2>
 					<ul className="flex flex-1 flex-col">
 						{days.map((poster) => (
 							<li key={poster.id} style={theme(poster.seed)} className="flex max-h-40 min-h-21 flex-1 border-b border-(--line)">

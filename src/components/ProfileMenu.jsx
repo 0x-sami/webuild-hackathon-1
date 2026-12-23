@@ -1,0 +1,89 @@
+import { useEffect, useRef, useState } from "react";
+import { LogOut, Settings, Ticket, UserRound } from "lucide-react";
+import { asPerson } from "../lib/account";
+import PersonAvatar from "./PersonAvatar";
+
+const PAGES = [
+	{ id: "settings", label: "Settings", icon: Settings },
+	{ id: "tickets", label: "Tickets", icon: Ticket },
+	{ id: "profile", label: "Profile", icon: UserRound },
+];
+const ROW = "press flex h-13 w-full items-center gap-4 rounded-none px-4 text-left text-lg font-semibold hover:bg-(--tonal) focus-visible:-outline-offset-4";
+
+// The photo in the corner, and the menu that drops down from it.
+function ProfileMenu({ user, active, tickets, onSelect, onLogOut })
+{
+	const [open, setOpen] = useState(false);
+	const root = useRef(null);
+	const trigger = useRef(null);
+	const menu = useRef(null);
+
+	useEffect(() =>
+	{
+		if (!open) return;
+		menu.current.querySelector("button").focus();
+		const onPress = (e) => !root.current.contains(e.target) && setOpen(false);
+		addEventListener("pointerdown", onPress, true);
+		return () => removeEventListener("pointerdown", onPress, true);
+	}, [open]);
+
+	const close = () =>
+	{
+		setOpen(false);
+		trigger.current.focus();
+	};
+
+	const onKeyDown = (e) =>
+	{
+		if (!open) return;
+		// Keeps the deck and the open page from answering the same key.
+		e.stopPropagation();
+		if (e.key === "Escape") return close();
+		if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+		e.preventDefault();
+		const rows = [...menu.current.querySelectorAll("button")];
+		const at = rows.indexOf(document.activeElement);
+		rows[e.key === "ArrowDown" ? (at + 1) % rows.length : (at <= 0 ? rows.length : at) - 1].focus();
+	};
+
+	const onBlur = (e) => e.relatedTarget && !root.current.contains(e.relatedTarget) && setOpen(false);
+
+	return (
+		<div ref={root} onKeyDown={onKeyDown} onBlur={onBlur} className={`absolute top-[max(0.75rem,env(safe-area-inset-top))] right-4 wide:right-8 ${open ? "z-50" : "z-30"}`}>
+			<button
+				ref={trigger}
+				type="button"
+				data-account
+				onClick={() => setOpen(!open)}
+				aria-label={`Account menu for ${user.login}`}
+				aria-expanded={open}
+				className={`relative block ${open || PAGES.some(({ id }) => id === active) ? "ring-4 ring-(--card)" : ""}`}
+			>
+				<PersonAvatar person={asPerson(user)} className="size-11 rounded-lg text-sm" />
+			</button>
+			{open && (
+				<nav ref={menu} aria-label="Account" className="menu absolute top-full right-0 mt-2 w-60 overflow-hidden rounded-2xl border border-(--line) bg-(--surface) text-(--ink) shadow-lg">
+					<ul>
+						{PAGES.map(({ id, label, icon: Icon }) => (
+							<li key={id}>
+								<button type="button" onClick={() => { close(); onSelect(id); }} aria-current={active === id ? "page" : undefined} className={`${ROW} ${active === id ? "bg-(--tonal)" : ""}`}>
+									<Icon size={22} strokeWidth={2} aria-hidden="true" />
+									{label}
+									{id === "tickets" && tickets > 0 && <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-(--card) px-1.5 text-sm leading-none font-bold">{tickets}</span>}
+								</button>
+							</li>
+						))}
+						<li className="border-t border-(--line)">
+							<button type="button" onClick={() => { close(); onLogOut(); }} className={ROW}>
+								<LogOut size={22} strokeWidth={2} aria-hidden="true" />
+								Log out
+							</button>
+						</li>
+					</ul>
+				</nav>
+			)}
+		</div>
+	);
+}
+
+export default ProfileMenu;

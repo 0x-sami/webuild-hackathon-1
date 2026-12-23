@@ -172,6 +172,18 @@ test("messages carry the 42 login whatever the browser claims, and stay in their
   assert.equal(message.fullName, null);
 });
 
+test("each community keeps its own discussion", async (t) => {
+  const { browser } = await start(t);
+  const sam = browser();
+  await sam.login("sam");
+  assert.equal((await sam.say("community:off-topic", "coffee?")).status, 200);
+  assert.equal((await sam.say("community:", "nowhere")).status, 400);
+  const texts = async (room) => (await (await sam.listen(room)).until("init")).map(({ text }) => text);
+  assert.deepEqual(await texts("community:off-topic"), ["coffee?"]);
+  assert.deepEqual(await texts("community:help"), []);
+  assert.deepEqual(await texts("global"), []);
+});
+
 test("settings change what others see, on old messages too", async (t) => {
   const { browser } = await start(t);
   const [sam, lina] = [browser(), browser()];

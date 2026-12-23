@@ -9,12 +9,14 @@ import DynamicIsland from "./components/DynamicIsland";
 import EventsView from "./components/EventsView";
 import FloatingNav from "./components/FloatingNav";
 import LoginScreen from "./components/LoginScreen";
-import PersonAvatar from "./components/PersonAvatar";
 import PosterDeck from "./components/PosterDeck";
 import PosterEditor from "./components/PosterEditor";
+import ProfileMenu from "./components/ProfileMenu";
+import ProfileView from "./components/ProfileView";
 import SettingsView from "./components/SettingsView";
+import TicketsView from "./components/TicketsView";
 import ViewPanel from "./components/ViewPanel";
-import { asPerson, loadAccount, useAccount } from "./lib/account";
+import { loadAccount, logOut, useAccount } from "./lib/account";
 import { reducedMotion } from "./lib/motion";
 import { blankPoster, loadPosters, removePosters, restoreSamples, savePoster, usePosters } from "./lib/posters";
 import { DEFAULT_SEED, theme } from "./lib/theme";
@@ -47,6 +49,8 @@ function ClubHub({ user })
 {
 	const { posters, ready } = usePosters();
 	const [view, setView] = useState("posters");
+	// The community being read, or null for the list of them.
+	const [room, setRoom] = useState(null);
 	const [joined, setJoined] = useState(() => savedTickets(user.id));
 	const [passed, setPassed] = useState([]);
 	const [currentId, setCurrentId] = useState(null);
@@ -70,8 +74,8 @@ function ClubHub({ user })
 	useEffect(() =>
 	{
 		if (!notice) return;
-		// The tab where the ticket now is hops, so people know where to look for it.
-		const icon = document.querySelector("[data-section=clubs]").firstElementChild;
+		// The photo whose menu holds the ticket hops, so people know where to look for it.
+		const icon = document.querySelector("[data-account]");
 		if (notice.saved && !reducedMotion()) gsap.fromTo(icon, { y: 0 }, { keyframes: { y: [0, -12, 0, -5, 0] }, duration: 0.6, delay: 0.35, clearProps: "transform" });
 		const timer = setTimeout(() => setNotice(null), NOTICE_MS);
 		return () => clearTimeout(timer);
@@ -159,10 +163,10 @@ function ClubHub({ user })
 	};
 
 	const sections = [
-		{ id: "posters", label: "Posters", icon: Layers },
+		{ id: "posters", label: "Discover", icon: Layers },
 		{ id: "events", label: "What's on", icon: CalendarDays },
-		{ id: "clubs", label: "Clubs", icon: Users, count: tickets },
-		{ id: "community", label: "Community", icon: MessagesSquare },
+		{ id: "clubs", label: "Clubs", icon: Users },
+		{ id: "community", label: "Communities", icon: MessagesSquare },
 	];
 
 	return (
@@ -179,7 +183,7 @@ function ClubHub({ user })
 						onDetails={openDetails}
 						onEdit={edit}
 						onCreate={create}
-						onRestart={() => { setPassed([]); if (passed.length === 0) setView("clubs"); }}
+						onRestart={() => { setPassed([]); if (passed.length === 0) setView("tickets"); }}
 					/>
 				</div>
 			)}
@@ -190,32 +194,34 @@ function ClubHub({ user })
 			<ViewPanel open={view === "clubs"} label="Clubs">
 				<ClubsView
 					posters={posters}
-					joined={joined}
 					onDetails={openDetails}
-					onCreate={create}
 					onRemoveSamples={removeSamples}
 					onRestoreSamples={() => restoreSamples().catch(() => setNotice({ text: "The examples couldn't be loaded. Try again." }))}
 				/>
 			</ViewPanel>
-			<ViewPanel open={view === "community"} label="Community">
-				<CommunityView />
+			<ViewPanel open={view === "community"} label="Communities">
+				<CommunityView room={room} onOpen={setRoom} />
+			</ViewPanel>
+			<ViewPanel open={view === "tickets"} label="Tickets">
+				<TicketsView posters={posters} joined={joined} onDetails={openDetails} />
+			</ViewPanel>
+			<ViewPanel open={view === "profile"} label="Profile">
+				<ProfileView user={user} posters={posters} onDetails={openDetails} onCreate={create} />
 			</ViewPanel>
 			<ViewPanel open={view === "settings"} label="Settings">
 				<SettingsView user={user} />
 			</ViewPanel>
 
-			<button
-				type="button"
-				onClick={() => { setView(view === "settings" ? "posters" : "settings"); setNotice(null); }}
-				aria-label={`Settings for ${user.login}`}
-				aria-pressed={view === "settings"}
-				className="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-4 z-30 overflow-hidden aria-pressed:ring-4 aria-pressed:ring-(--card) wide:left-8"
-			>
-				<PersonAvatar person={asPerson(user)} className="size-11 rounded-lg text-sm" />
-			</button>
+			<ProfileMenu
+				user={user}
+				active={view}
+				tickets={tickets}
+				onSelect={(id) => { setView(id); setNotice(null); }}
+				onLogOut={() => logOut().catch((problem) => setNotice({ text: problem.message }))}
+			/>
 
 			<div className="pointer-events-none absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 *:*:pointer-events-auto">
-				<FloatingNav sections={sections} active={view} onSelect={(id) => { setView(id); setNotice(null); }} onCreate={create} />
+				<FloatingNav sections={sections} active={view} onSelect={(id) => { setView(id); setNotice(null); if (id === "community") setRoom(null); }} />
 			</div>
 
 			<DynamicIsland onSend={sendAssistantMessage} notice={notice} poster={handled} onOpen={() => openDetails(handled)} onUndo={undo} />
