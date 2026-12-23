@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 const FACE = "absolute inset-0 flex flex-col overflow-hidden rounded-[32px] bg-white text-[#1F2421] ring-1 ring-black/5 shadow-[0_24px_48px_-20px_rgb(31_36_33/0.28)] [backface-visibility:hidden]";
-const BUTTON = "flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium transition active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2";
+const BUTTON = "flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-full text-sm! font-medium! transition active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2";
 
 // A gradient from the bottom edge up: solid until `from` px, clear at `to` px. The stops follow
 // a smootherstep curve, because a plain two-stop gradient has visible edges where it starts and ends.

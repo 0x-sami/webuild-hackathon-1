@@ -55,16 +55,16 @@ const CLUBS = [
 	},
 ];
 
-function ClubsPage()
+function HomePage()
 {
 	return (
-		<main className="flex h-full flex-col px-6 pb-30 pt-16 font-['Figtree',sans-serif]">
+		<div className="flex h-full flex-col px-6 pb-30 pt-16 font-['Figtree',sans-serif]">
 			<SwipeDeck
 				clubs={CLUBS}
 				onChoice={(club, interested) => console.log(club.title, interested)}
 			/>
-		</main>
+		</div>
 	);
 }
 
-export default ClubsPage;
+export default HomePage;
