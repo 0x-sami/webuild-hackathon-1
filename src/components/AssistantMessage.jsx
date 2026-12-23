@@ -1,3 +1,4 @@
+import { reducedMotion } from "../lib/motion";
 import { useEffect, useLayoutEffect, useState } from "react";
 import Markdown from "react-markdown";
 
@@ -33,11 +34,11 @@ function truncate(limit)
 function useReveal(length)
 {
 	const [shown, setShown] = useState(() =>
-		matchMedia("(prefers-reduced-motion: reduce)").matches ? length : 0);
+		reducedMotion() ? length : 0);
 
 	useEffect(() =>
 	{
-		if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		if (reducedMotion()) return;
 		const speed = Math.max(CHARS_PER_SECOND, length / MAX_REVEAL_SECONDS);
 		const start = performance.now();
 		const timer = setInterval(() =>
@@ -68,22 +69,22 @@ const COMPONENTS =
 	a: ({ children, href }) => (
 		<a href={href} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-4">{children}</a>
 	),
-	blockquote: ({ children }) => <blockquote className="border-l-2 border-[#2E2E2E]/30 pl-3">{children}</blockquote>,
-	pre: ({ children }) => <pre className="overflow-x-auto rounded-xl bg-[#2E2E2E]/10 p-3 text-sm">{children}</pre>,
+	blockquote: ({ children }) => <blockquote className="border-l-2 border-(--accent)/40 pl-3">{children}</blockquote>,
+	pre: ({ children }) => <pre className="overflow-x-auto rounded-xl bg-(--tonal) p-3 text-sm">{children}</pre>,
 };
 
 function LeaLogo()
 {
 	return (
 		<svg viewBox="0 0 32 32" className="size-7 shrink-0" aria-hidden="true">
-			<circle cx="16" cy="16" r="16" fill="#2E2E2E" />
-			<path d="M16 7a9 9 0 1 1-4.6 16.7L7.5 24.7l1-3.7A9 9 0 0 1 16 7Z" fill="#E9E5DD" />
-			<path d="M16 10.5c.6 3.4 2.1 4.9 5.5 5.5-3.4.6-4.9 2.1-5.5 5.5-.6-3.4-2.1-4.9-5.5-5.5 3.4-.6 4.9-2.1 5.5-5.5Z" fill="#5F7A4A" />
+			<circle cx="16" cy="16" r="16" fill="var(--bg)" />
+			<path d="M16 7a9 9 0 1 1-4.6 16.7L7.5 24.7l1-3.7A9 9 0 0 1 16 7Z" fill="var(--accent)" />
+			<path d="M16 10.5c.6 3.4 2.1 4.9 5.5 5.5-3.4.6-4.9 2.1-5.5 5.5-.6-3.4-2.1-4.9-5.5-5.5 3.4-.6 4.9-2.1 5.5-5.5Z" fill="var(--bg)" />
 		</svg>
 	);
 }
 
-const BUBBLE = "flex max-w-[85%] shrink-0 flex-col gap-2 self-start rounded-3xl bg-white/60 px-4 py-3 wrap-anywhere";
+const BUBBLE = "flex max-w-[85%] shrink-0 flex-col gap-2 self-start rounded-3xl bg-(--surface-high) px-4 py-3 wrap-anywhere";
 
 export function TypingBubble()
 {

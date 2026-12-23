@@ -1,22 +1,264 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CalendarDays, Layers, MessagesSquare, Users } from "lucide-react";
 import { sendAssistantMessage } from "./assistantApi";
+import ClubDetails from "./components/ClubDetails";
+import ClubsView from "./components/ClubsView";
+import CommunityView from "./components/CommunityView";
 import DynamicIsland from "./components/DynamicIsland";
-import HomePage from "./components/HomePage";
-import NavSheet from "./components/NavSheet";
+import EventsView from "./components/EventsView";
+import FloatingNav from "./components/FloatingNav";
+import LoginScreen from "./components/LoginScreen";
+import PersonAvatar from "./components/PersonAvatar";
+import PosterDeck from "./components/PosterDeck";
+import PosterEditor from "./components/PosterEditor";
+import SettingsView from "./components/SettingsView";
+import Ticket from "./components/Ticket";
+import ViewPanel from "./components/ViewPanel";
+import { asPerson, loadAccount, useAccount } from "./lib/account";
+import { blankPoster, loadPosters, removePosters, restoreSamples, savePoster, usePosters } from "./lib/posters";
+import { DEFAULT_SEED, theme } from "./lib/theme";
+
+// Followed by the user's id, so people sharing a browser keep their own tickets.
+const STORAGE_KEY = "clubhub.tickets";
+const NOTICE_MS = 5000;
+
+loadAccount();
+loadPosters();
+
+function savedTickets(userId)
+{
+	try
+	{
+		// Tickets from before there were logins go to the first person who logs in here.
+		const old = localStorage.getItem(STORAGE_KEY);
+		if (old) localStorage.setItem(`${STORAGE_KEY}.${userId}`, old);
+		localStorage.removeItem(STORAGE_KEY);
+		const ids = JSON.parse(localStorage.getItem(`${STORAGE_KEY}.${userId}`));
+		return Array.isArray(ids) ? ids : [];
+	}
+	catch
+	{
+		return [];
+	}
+}
+
+function ClubHub({ user })
+{
+	const { posters, ready } = usePosters();
+	const [view, setView] = useState("posters");
+	const [joined, setJoined] = useState(() => savedTickets(user.id));
+	const [passed, setPassed] = useState([]);
+	const [currentId, setCurrentId] = useState(null);
+	const [detailsId, setDetailsId] = useState(null);
+	const [editing, setEditing] = useState(null);
+	// Either { ticketId } or { text }.
+	const [notice, setNotice] = useState(null);
+
+	const queue = useMemo(() => posters.filter(({ id }) => !joined.includes(id) && !passed.includes(id)), [posters, joined, passed]);
+	const current = queue.find(({ id }) => id === currentId) ?? queue[0];
+	const details = posters.find(({ id }) => id === detailsId) ?? null;
+	const ticket = posters.find(({ id }) => id === notice?.ticketId);
+	const tickets = posters.filter(({ id }) => joined.includes(id)).length;
+
+	useEffect(() =>
+	{
+		try { localStorage.setItem(`${STORAGE_KEY}.${user.id}`, JSON.stringify(joined)); }
+		catch { /* Storage can be blocked; tickets then last for this visit. */ }
+	}, [joined, user.id]);
+
+	useEffect(() =>
+	{
+		if (!notice) return;
+		const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+		return () => clearTimeout(timer);
+	}, [notice]);
+
+	useEffect(() =>
+	{
+		const onKey = (e) => e.key === "Escape" && !e.target.closest?.("dialog, [data-chat]") && setView("posters");
+		addEventListener("keydown", onKey);
+		return () => removeEventListener("keydown", onKey);
+	}, []);
+
+	const join = ({ id }) =>
+	{
+		setJoined((ids) => [...ids.filter((other) => other !== id), id]);
+		setNotice({ ticketId: id });
+	};
+
+	const leave = ({ id }) =>
+	{
+		setJoined((ids) => ids.filter((other) => other !== id));
+		setPassed((ids) => ids.filter((other) => other !== id));
+		setNotice(null);
+	};
+
+	const choose = (poster, interested, nextId) =>
+	{
+		setCurrentId(nextId);
+		if (interested) join(poster);
+		else setPassed((ids) => [...ids, poster.id]);
+	};
+
+	const undo = () =>
+	{
+		setCurrentId(ticket.id);
+		leave(ticket);
+	};
+
+	const closeDetails = useCallback(() => setDetailsId(null), []);
+	const openDetails = ({ id }) => setDetailsId(id);
+
+	// A new poster starts with the club and people from the last one, since those rarely change.
+	const create = () =>
+	{
+		const last = posters.find((poster) => poster.mine);
+		const poster = blankPoster();
+		setNotice(null);
+		setEditing({ isNew: true, poster: last ? { ...poster, club: last.club, hosts: last.hosts } : poster });
+	};
+
+	const edit = (poster) =>
+	{
+		setDetailsId(null);
+		setEditing({ isNew: false, poster });
+	};
+
+	const save = async (poster) =>
+	{
+		const { isNew } = editing;
+		setEditing(null);
+		if (isNew)
+		{
+			setView("posters");
+			setCurrentId(poster.id);
+		}
+		const stored = await savePoster(poster);
+		if (!stored) setNotice({ text: "This poster couldn't be stored, so it will be gone after you close the page." });
+		else setNotice({ text: isNew ? "Your poster is up" : "Changes saved" });
+	};
+
+	const remove = ({ id }) =>
+	{
+		setEditing(null);
+		setJoined((ids) => ids.filter((other) => other !== id));
+		removePosters([id]);
+		setNotice({ text: "Poster deleted" });
+	};
+
+	const removeSamples = () =>
+	{
+		const ids = posters.filter((poster) => !poster.mine).map(({ id }) => id);
+		setJoined((now) => now.filter((id) => !ids.includes(id)));
+		removePosters(ids);
+	};
+
+	const sections = [
+		{ id: "posters", label: "Posters", icon: Layers },
+		{ id: "events", label: "What's on", icon: CalendarDays },
+		{ id: "clubs", label: "Clubs", icon: Users, count: tickets },
+		{ id: "community", label: "Community", icon: MessagesSquare },
+	];
+
+	return (
+		<main style={theme(current?.seed ?? DEFAULT_SEED)} className="relative h-dvh min-w-80 overflow-hidden bg-(--surface) text-(--ink)">
+			{ready && (
+				<div inert={view !== "posters"} className="appear">
+					<PosterDeck
+						posters={queue}
+						currentId={current?.id}
+						empty={posters.length === 0}
+						paused={view !== "posters" || details !== null || editing !== null}
+						onBrowse={setCurrentId}
+						onChoice={choose}
+						onDetails={openDetails}
+						onEdit={edit}
+						onCreate={create}
+						onRestart={() => { setPassed([]); if (passed.length === 0) setView("clubs"); }}
+					/>
+				</div>
+			)}
+
+			<ViewPanel open={view === "events"} label="What's on">
+				<EventsView posters={posters} joined={joined} onDetails={openDetails} />
+			</ViewPanel>
+			<ViewPanel open={view === "clubs"} label="Clubs">
+				<ClubsView
+					posters={posters}
+					joined={joined}
+					onDetails={openDetails}
+					onCreate={create}
+					onRemoveSamples={removeSamples}
+					onRestoreSamples={() => restoreSamples().catch(() => setNotice({ text: "The examples couldn't be loaded. Try again." }))}
+				/>
+			</ViewPanel>
+			<ViewPanel open={view === "community"} label="Community">
+				<CommunityView />
+			</ViewPanel>
+			<ViewPanel open={view === "settings"} label="Settings">
+				<SettingsView user={user} />
+			</ViewPanel>
+
+			<button
+				type="button"
+				onClick={() => { setView(view === "settings" ? "posters" : "settings"); setNotice(null); }}
+				aria-label={`Settings for ${user.login}`}
+				aria-pressed={view === "settings"}
+				className="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-4 z-30 overflow-hidden aria-pressed:ring-4 aria-pressed:ring-(--card) wide:left-8"
+			>
+				<PersonAvatar person={asPerson(user)} className="size-11 rounded-lg text-sm" />
+			</button>
+
+			<div role="status" className="pointer-events-none absolute inset-x-4 top-[calc(4.5rem+env(safe-area-inset-top))] z-30 mx-auto max-w-96 wide:top-auto wide:right-8 wide:bottom-8 wide:left-auto wide:w-96">
+				{ticket && (
+					<div key={ticket.id} className="notice pointer-events-auto">
+						<Ticket
+							poster={ticket}
+							onOpen={() => openDetails(ticket)}
+							action={(
+								<p className="pointer-events-none relative z-10 mt-2 flex items-center justify-between text-sm font-semibold">
+									Ticket saved
+									<button type="button" onClick={undo} className="pointer-events-auto -my-2 h-11 px-4 underline underline-offset-4 hover:bg-(--surface)">Undo</button>
+								</p>
+							)}
+						/>
+					</div>
+				)}
+				{notice?.text && <p key={notice.text} className="notice mx-auto w-fit rounded-xl border-2 border-(--ink) bg-(--surface) px-5 py-3 font-semibold wide:mr-0">{notice.text}</p>}
+			</div>
+
+			<div className="pointer-events-none absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 *:*:pointer-events-auto">
+				<FloatingNav sections={sections} active={view} onSelect={(id) => { setView(id); setNotice(null); }} onCreate={create} />
+			</div>
+
+			<DynamicIsland onSend={sendAssistantMessage} />
+
+			<ClubDetails
+				poster={details}
+				joined={details !== null && joined.includes(details.id)}
+				onToggle={(poster) => { if (joined.includes(poster.id)) leave(poster); else { join(poster); closeDetails(); } }}
+				onEdit={edit}
+				onClose={closeDetails}
+			/>
+			{editing && (
+				<PosterEditor
+					key={editing.poster.id}
+					poster={editing.poster}
+					isNew={editing.isNew}
+					onSave={save}
+					onDelete={remove}
+					onClose={() => setEditing(null)}
+				/>
+			)}
+		</main>
+	);
+}
 
 function App()
 {
-	return (
-		<div className="flex h-dvh items-center justify-center">
-			<main className="h-full w-full max-w-[430px] overflow-hidden bg-[#F4F5F1] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] framed:h-[min(100dvh-3rem,932px)] framed:rounded-[44px] framed:shadow-2xl framed:ring-1 framed:ring-black/10">
-				<div className="relative h-full">
-					<NavSheet>
-						<HomePage />
-					</NavSheet>
-					<DynamicIsland onSend={sendAssistantMessage} />
-				</div>
-			</main>
-		</div>
-	)
+	const { status, user } = useAccount();
+	if (status === "loading") return null;
+	return user ? <ClubHub key={user.id} user={user} /> : <LoginScreen />;
 }
 
 export default App;

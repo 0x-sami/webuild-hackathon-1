@@ -38,7 +38,7 @@ function ChatInput({ value, onChange, onSend, onStop, busy, suggestions = [] })
 							type="button"
 							onClick={() => onSend(suggestion)}
 							disabled={busy}
-							className="min-h-11 rounded-full border border-[#2E2E2E]/15 bg-white/50 px-4 text-sm! active:bg-white"
+							className="min-h-11 border-2 border-(--ink) bg-(--surface) px-4 text-sm transition-colors hover:bg-(--card)"
 						>
 							{suggestion}
 						</button>
@@ -48,7 +48,7 @@ function ChatInput({ value, onChange, onSend, onStop, busy, suggestions = [] })
 
 			<div
 				onClick={() => input.current.focus()}
-				className="cursor-text rounded-[28px] bg-[#2E2E2E] p-2 text-[#E9E5DD] focus-within:ring-2 focus-within:ring-[#8a9e70]"
+				className="cursor-text border-2 border-(--ink) bg-(--surface) p-2 focus-within:ring-2 focus-within:ring-(--accent)"
 			>
 				<textarea
 					ref={input}
@@ -59,11 +59,11 @@ function ChatInput({ value, onChange, onSend, onStop, busy, suggestions = [] })
 					onKeyDown={onKeyDown}
 					placeholder="Ask about clubs or events"
 					aria-label="Message"
-					className="block max-h-40 w-full resize-none overflow-y-auto bg-transparent px-3 pt-2 pb-1 outline-none! placeholder:text-[#E9E5DD]/60"
+					className="block max-h-40 w-full resize-none overflow-y-auto bg-transparent px-3 pt-2 pb-1 outline-none! placeholder:text-(--soft-ink)"
 				/>
 				<div className="flex items-center justify-end gap-3">
 					{value.length >= COUNTER_FROM && (
-						<span className="text-xs tabular-nums text-[#E9E5DD]/70">
+						<span className="text-xs tabular-nums text-(--soft-ink)">
 							{value.length}/{MAX_LENGTH}
 						</span>
 					)}
@@ -73,7 +73,7 @@ function ChatInput({ value, onChange, onSend, onStop, busy, suggestions = [] })
 							onPointerDown={keepFocus}
 							onClick={onStop}
 							aria-label="Stop reply"
-							className="grid size-11 place-items-center rounded-full bg-[#E9E5DD] text-[#2E2E2E] active:scale-95"
+							className="grid size-11 place-items-center bg-(--accent) text-(--on-accent) active:scale-95"
 						>
 							<Square size={14} fill="currentColor" />
 						</button>
@@ -84,7 +84,7 @@ function ChatInput({ value, onChange, onSend, onStop, busy, suggestions = [] })
 							onClick={() => onSend(value.trim())}
 							disabled={!canSend}
 							aria-label="Send message"
-							className="grid size-11 place-items-center rounded-full bg-[#E9E5DD] text-[#2E2E2E] transition active:scale-95 disabled:bg-[#4A4A4A] disabled:text-[#E9E5DD]/50"
+							className="grid size-11 place-items-center rounded-lg bg-(--accent) text-(--on-accent) transition active:scale-95 disabled:bg-(--surface-high) disabled:text-(--ink)/45"
 						>
 							<ArrowUp size={20} />
 						</button>

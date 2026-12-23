@@ -3,10 +3,10 @@ import { CalendarDays, MapPin, Users } from "lucide-react";
 function Card({ title, description, meta = [], details, onAsk, disabled })
 {
 	return (
-		<li className="flex flex-col gap-2 rounded-3xl bg-white/80 p-4">
+		<li className="flex flex-col gap-2 border-2 border-(--ink) p-4">
 			<h3 className="font-semibold">{title}</h3>
 			{meta.filter(({ text }) => text).map(({ icon: Icon, text }) => (
-				<p key={text} className="flex items-center gap-2 text-sm text-[#2E2E2E]/70">
+				<p key={text} className="flex items-center gap-2 text-sm text-(--soft-ink)">
 					<Icon size={14} className="shrink-0" aria-hidden="true" />
 					{text}
 				</p>
@@ -15,7 +15,7 @@ function Card({ title, description, meta = [], details, onAsk, disabled })
 			{details && (
 				<details className="text-sm">
 					<summary className="flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-4">Details</summary>
-					<p className="whitespace-pre-line text-[#2E2E2E]/70">{details}</p>
+					<p className="whitespace-pre-line text-(--soft-ink)">{details}</p>
 				</details>
 			)}
 			<button
@@ -23,7 +23,7 @@ function Card({ title, description, meta = [], details, onAsk, disabled })
 				onClick={() => onAsk(`Tell me more about ${title}`)}
 				disabled={disabled}
 				aria-label={`Ask Lea about ${title}`}
-				className="min-h-11 rounded-full bg-[#2E2E2E] px-4 text-sm! text-[#E9E5DD] disabled:opacity-50"
+				className="min-h-11 rounded-lg press bg-(--accent) px-4 text-sm font-semibold text-(--on-accent) disabled:opacity-50"
 			>
 				Ask Lea
 			</button>

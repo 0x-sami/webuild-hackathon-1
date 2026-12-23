@@ -1,0 +1,110 @@
+import { useEffect, useRef, useState } from "react";
+import { Pencil, X } from "lucide-react";
+import { eventDay, eventMonth, eventTime, eventWeekday } from "../lib/posters";
+import { useRoom } from "../lib/community";
+import { theme } from "../lib/theme";
+import { HostList } from "./Hosts";
+import { FILLED, LABEL, TONAL } from "./Poster";
+import NoticeTitle from "./NoticeTitle";
+import PosterCard from "./PosterCard";
+import Threads from "./Threads";
+
+export const SHEET = "sheet fixed inset-x-0 top-auto bottom-0 m-0 h-[94dvh] max-h-none w-full max-w-none overflow-hidden border-2 border-(--ink) bg-(--surface) p-0 text-(--ink) wide:inset-0 wide:m-auto wide:h-[min(100dvh-2rem,780px)] wide:w-[min(100%-2rem,1240px)] wide:rounded-2xl";
+export const CLOSE = "absolute top-4 right-4 z-10 grid size-12 place-items-center border-2 border-(--ink) bg-(--surface) transition-colors hover:bg-(--tonal)";
+
+const CORNER = "absolute top-0 right-0 z-10 grid size-14 place-items-center rounded-none border-l-2 border-(--ink) bg-(--surface) transition-colors hover:bg-(--card) focus-visible:-outline-offset-6";
+const TABS = [["details", "Details"], ["threads", "Threads"]];
+
+// Everything about a poster, with its comments alongside. On phones the two are tabs.
+function ClubDetails({ poster, joined, onToggle, onEdit, onClose })
+{
+	const dialog = useRef(null);
+	// Keeps the last poster on screen while the sheet slides away.
+	const [shown, setShown] = useState(poster);
+	const [tab, setTab] = useState("details");
+	if (poster && poster !== shown)
+	{
+		setShown(poster);
+		if (poster.id !== shown?.id) setTab("details");
+	}
+	const open = poster !== null;
+	const room = open ? `poster:${poster.id}` : null;
+	const live = useRoom(room);
+
+	useEffect(() =>
+	{
+		if (open) dialog.current.showModal();
+		else dialog.current.close();
+	}, [open]);
+
+	return (
+		<dialog
+			ref={dialog}
+			aria-label={shown?.event.title}
+			onClose={onClose}
+			onClick={(e) => e.target === dialog.current && onClose()}
+			style={shown && theme(shown.seed)}
+			className={SHEET}
+		>
+			{shown && (
+				<div className="relative flex h-full flex-col wide:flex-row">
+					<div className="flex h-14 shrink-0 border-b-2 border-(--ink) pr-14 wide:hidden">
+						{TABS.map(([id, label]) => (
+							<button key={id} type="button" onClick={() => setTab(id)} aria-pressed={tab === id} className={`press flex-1 rounded-none font-semibold focus-visible:-outline-offset-6 ${tab === id ? "bg-(--ink) text-(--surface)" : ""}`}>
+								{label}{id === "threads" && live.messages.length > 0 && ` (${live.messages.length})`}
+							</button>
+						))}
+					</div>
+					<div className={`${tab === "details" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col min-[1100px]:flex-row wide:flex`}>
+						<PosterCard key={shown.id} poster={shown} className="relative h-[30%] shrink-0 border-b-2 border-(--ink) short:hidden min-[1100px]:h-auto min-[1100px]:w-[38%] min-[1100px]:border-r-2 min-[1100px]:border-b-0" />
+						<div className="flex min-h-0 min-w-0 flex-1 flex-col">
+							<div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-5 wide:p-6 wide:pb-4">
+								<p className="flex flex-none items-end gap-3 text-xl leading-tight font-medium">
+									<span className="text-8xl leading-[0.8] font-semibold tracking-[-0.06em] tabular-nums wide:text-9xl wide:leading-[0.8]">{eventDay(shown.event)}</span>
+									<span>{eventWeekday(shown.event)}<span className="block text-(--soft-ink)">{eventMonth(shown.event)}</span></span>
+								</p>
+								<div className="@container flex-none">
+									<NoticeTitle text={shown.event.title} fontId={shown.font} className="border-y-2 border-(--ink)" />
+									<dl className="grid grid-cols-[1fr_2fr] border-b-2 border-(--ink) text-lg font-semibold">
+										<div className="py-2"><dt className={`${LABEL} font-normal`}>Time</dt><dd>{eventTime(shown.event)}</dd></div>
+										<div className="border-l-2 border-(--ink) py-2 pl-3"><dt className={`${LABEL} font-normal`}>Place</dt><dd>{shown.event.location}</dd></div>
+									</dl>
+								</div>
+								<div className="grid gap-5 leading-relaxed wrap-anywhere">
+									<p className="whitespace-pre-line">{[shown.event.summary, shown.event.details].filter(Boolean).join(" ")}</p>
+									<div>
+										<h3 className="font-semibold">{shown.club.name}</h3>
+										<p className="whitespace-pre-line">{[shown.club.description, shown.club.about].filter(Boolean).join(" ")}</p>
+									</div>
+								</div>
+								{shown.hosts.length > 0 && (
+									<section>
+										<h3 className="mb-2 font-semibold">Who's behind it</h3>
+										<HostList hosts={shown.hosts} />
+									</section>
+								)}
+							</div>
+							<div className="flex gap-2 p-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] wide:px-6 wide:pb-6">
+								<button type="button" onClick={() => onToggle(shown)} className={`${joined ? TONAL : FILLED} flex-1 wide:flex-none wide:px-10`}>
+									{joined ? "Give back my ticket" : "I'm in"}
+								</button>
+								{shown.mine && (
+									<button type="button" onClick={() => onEdit(shown)} className={TONAL}><Pencil size={18} aria-hidden="true" /> Edit</button>
+								)}
+							</div>
+						</div>
+					</div>
+					<section aria-label="Threads" className={`${tab === "threads" ? "flex" : "hidden"} min-h-0 flex-1 flex-col wide:flex wide:w-[min(44%,24rem)] wide:flex-none wide:border-l-2 wide:border-(--ink)`}>
+						<h3 className="hidden h-14 shrink-0 items-center gap-2 border-b-2 border-(--ink) px-4 text-lg font-semibold wide:flex">
+							Threads {live.messages.length > 0 && <span className="font-normal text-(--soft-ink)">{live.messages.length}</span>}
+						</h3>
+						<Threads key={shown.id} room={`poster:${shown.id}`} live={live} />
+					</section>
+					<button type="button" onClick={onClose} aria-label="Close details" className={CORNER}><X size={22} /></button>
+				</div>
+			)}
+		</dialog>
+	);
+}
+
+export default ClubDetails;

@@ -1,5 +1,7 @@
+import { clubSummary as posterSummary } from "./lib/posters";
+
 const CHAT_ENDPOINT =
-  import.meta.env.VITE_ASSISTANT_API_URL || "http://localhost:8787/api/v1/chat";
+  import.meta.env.VITE_ASSISTANT_API_URL || "/api/v1/chat";
 
 // The API accepts at most 20 turns; an odd count keeps the window starting on a user turn.
 const MAX_HISTORY_TURNS = 19;
@@ -13,7 +15,8 @@ async function optionalIntegrationValue(integration, methodName) {
 export async function sendAssistantMessage(messages, { signal } = {}) {
   const integration = window.clubhubAssistant;
   const accessToken = await optionalIntegrationValue(integration, "getAccessToken");
-  const clubSummary = await optionalIntegrationValue(integration, "getClubSummary");
+  // Without an upstream summary, Lea is told about the clubs and events on the posters.
+  const clubSummary = (await optionalIntegrationValue(integration, "getClubSummary")) || posterSummary() || undefined;
   const userData = await optionalIntegrationValue(integration, "getAssistantUserData");
   const context = {};
   if (typeof clubSummary === "string") context.clubSummary = clubSummary;
@@ -49,6 +52,7 @@ export async function sendAssistantMessage(messages, { signal } = {}) {
   if (!response.ok) {
     const messagesByError = {
       unauthorized: "Please sign in again to chat with Lea.",
+      too_fast: "That's a lot of questions. Give Lea a few minutes.",
       ai_not_configured: "Lea is not configured yet. Please try again later.",
       origin_not_allowed: "This app is not allowed to use the Lea service.",
     };

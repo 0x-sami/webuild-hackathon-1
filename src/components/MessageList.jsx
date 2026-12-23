@@ -35,13 +35,13 @@ function MessageList({ messages, busy, onAsk })
 			className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5"
 		>
 			{messages.length === 0 && (
-				<h2 className="m-auto text-center text-2xl font-semibold">How can I help?</h2>
+				<h2 className="display m-auto max-w-72 text-center text-5xl">What are you into?</h2>
 			)}
 			{messages.map((m, i) => (m.role === "user" ? (
 				<p
 					key={i}
 					data-role="user"
-					className="max-w-[85%] self-end whitespace-pre-wrap rounded-3xl bg-[#2E2E2E] px-4 py-2.5 text-[#E9E5DD] wrap-anywhere"
+					className="max-w-[85%] self-end whitespace-pre-wrap bg-(--ink) px-4 py-2.5 text-(--surface) wrap-anywhere"
 				>
 					{m.text}
 				</p>

@@ -1,0 +1,262 @@
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { fail, readJson, sendError, sendJson } from "./http.js";
+import { createPhotos } from "./photos.js";
+import { loadJson, saveJson } from "./store.js";
+
+const SESSION_COOKIE = "clubhub_session";
+const LOGIN_COOKIE = "clubhub_login";
+const SESSION_SECONDS = 14 * 24 * 60 * 60;
+const LOGIN_SECONDS = 10 * 60;
+const TIMEOUT_MS = 10_000;
+const CALLBACK = "/api/auth/callback/42";
+const LOCAL = `http://localhost:5173${CALLBACK}`;
+export const DEFAULT_SETTINGS = { showPhoto: true, showName: false, animations: true };
+
+const secret = () => randomBytes(32).toString("base64url");
+const hash = (value) => createHash("sha256").update(value).digest("base64url");
+const same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+// `UID` and `SECRET` work too. Some shells set UID to a short number of their own, so that is skipped.
+const credential = (...values) => values.map((value) => value?.trim() ?? "").find((value) => value.length >= 20);
+
+function cookies(request) {
+  return Object.fromEntries((request.headers.cookie ?? "").split(/;\s*/).map((pair) => {
+    const at = pair.indexOf("=");
+    return [pair.slice(0, at), pair.slice(at + 1)];
+  }));
+}
+
+// The addresses 42 may send people back to, which must match the ones on intra letter for letter. The
+// first is used for visitors who came through any other address, such as Railway's own.
+function redirectAddresses(env) {
+  const given = [env.FORTYTWO_REDIRECT_URI, env.WITTRO_URI].flatMap((value) => value?.split(",") ?? [])
+    .map((value) => value.trim()).filter(Boolean);
+  const railway = env.RAILWAY_PUBLIC_DOMAIN;
+  if (railway && given.length === 0) given.push(`https://${railway}${CALLBACK}`);
+  const local = given.filter((address) => new URL(address).hostname === "localhost");
+  const all = railway ? given : [...local, ...(local.length > 0 ? [] : [LOCAL]), ...given];
+  return [...new Set(all)].map((address) => new URL(address));
+}
+
+function readProfile(me) {
+  if (!Number.isInteger(me?.id) || typeof me.login !== "string") throw new Error("42 sent an unexpected profile");
+  const campus = me.campus?.find(({ id }) => id === me.campus_users?.find((link) => link.is_primary)?.campus_id) ?? me.campus?.[0];
+  return {
+    id: String(me.id),
+    login: me.login,
+    name: me.usual_full_name || me.displayname || me.login,
+    photo: me.image?.versions?.medium ?? me.image?.link ?? null,
+    campus: typeof campus?.name === "string" ? campus.name : null,
+  };
+}
+
+// Log in with 42. The browser is sent to 42 and comes back with a one-time code, which this server
+// swaps for the person's profile. After that only our own session cookie is used; 42's token is dropped.
+export function createAuth({ env, file }) {
+  const clientId = credential(env.FORTYTWO_UID, env.UID);
+  const clientSecret = credential(env.FORTYTWO_SECRET, env.SECRET);
+  const api = env.FORTYTWO_API_URL?.trim() || "https://api.intra.42.fr";
+  const photos = createPhotos({ api, clientId, clientSecret });
+  const redirects = redirectAddresses(env);
+  const redirectOf = (request) => redirects.find(({ host }) => host === request.headers.host) ?? redirects[0];
+  const configured = Boolean(clientId && clientSecret);
+  const { users, sessions } = loadJson(file, { users: {}, sessions: {} });
+  const listeners = { change: [], remove: [] };
+
+  const save = () => {
+    for (const [key, { expires }] of Object.entries(sessions)) if (expires < Date.now()) delete sessions[key];
+    saveJson(file, { version: 1, users, sessions });
+  };
+
+  const cookie = (request, name, value, seconds) =>
+    `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${seconds}${redirectOf(request).protocol === "https:" ? "; Secure" : ""}`;
+
+  const sessionKey = (request) => {
+    const token = cookies(request)[SESSION_COOKIE];
+    return token ? hash(token) : null;
+  };
+  const userOf = (request) => {
+    const session = sessions[sessionKey(request)];
+    return session && session.expires > Date.now() ? users[session.user] ?? null : null;
+  };
+  const requireUser = (request) => {
+    const user = userOf(request);
+    if (!user) throw fail(401, "unauthorized");
+    return user;
+  };
+
+  // Photos are served by us (see photos.js). The last part changes with the photo, so browsers can keep it.
+  const photoPath = ({ id, photo }) => (photos.accepts(photo) ? `/api/auth/photo?id=${id}&v=${hash(photo).slice(0, 8)}` : null);
+  const own = (user) => user && { ...user, photo: photoPath(user) };
+
+  // What everyone else may see of someone.
+  const person = (id) => {
+    const user = Object.hasOwn(users, id) ? users[id] : null;
+    return user && {
+      author: user.id,
+      name: user.login,
+      fullName: user.settings.showName ? user.name : null,
+      photo: user.settings.showPhoto ? photoPath(user) : null,
+    };
+  };
+
+  const goHome = (request, response, problem, extra = []) => {
+    response.writeHead(302, {
+      Location: `${redirectOf(request).origin}/${problem ? `?login=${problem}` : ""}`,
+      "Set-Cookie": [cookie(request, LOGIN_COOKIE, "", 0), ...extra],
+      "Cache-Control": "no-store",
+    });
+    response.end();
+  };
+
+  const startLogin = (request, response) => {
+    if (!configured) return goHome(request, response, "setup");
+    const redirect = redirectOf(request);
+    // The cookie set here must come back on the redirect address, so start from that address.
+    if (request.headers.host !== redirect.host) {
+      response.writeHead(302, { Location: `${redirect.origin}/auth/login`, "Cache-Control": "no-store" });
+      return response.end();
+    }
+    const state = secret();
+    const verifier = secret();
+    const url = new URL("/oauth/authorize", api);
+    url.search = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirect.href,
+      response_type: "code",
+      scope: "public",
+      state,
+      code_challenge: hash(verifier),
+      code_challenge_method: "S256",
+    });
+    response.writeHead(302, {
+      Location: url.href,
+      "Set-Cookie": cookie(request, LOGIN_COOKIE, `${state}.${verifier}`, LOGIN_SECONDS),
+      "Cache-Control": "no-store",
+    });
+    response.end();
+  };
+
+  const ask42 = async (path, options) => {
+    const response = await fetch(new URL(path, api), { ...options, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body) throw new Error(`42 answered ${response.status} to ${path}${body?.error ? ` (${body.error})` : ""}`);
+    return body;
+  };
+
+  const finishLogin = async (request, response, query) => {
+    const [state = "", verifier = ""] = (cookies(request)[LOGIN_COOKIE] ?? "").split(".");
+    // Proves this answer belongs to a login that was started in this browser.
+    if (!state || !same(state, query.get("state") ?? "")) return goHome(request, response, "expired");
+    if (query.get("error") === "access_denied") return goHome(request, response, "denied");
+    const code = query.get("code");
+    if (!code) return goHome(request, response, "failed");
+
+    let profile;
+    try {
+      const { access_token: token } = await ask42("/oauth/token", {
+        method: "POST",
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          client_id: clientId,
+          client_secret: clientSecret,
+          code,
+          redirect_uri: redirectOf(request).href,
+          code_verifier: verifier,
+        }),
+      });
+      profile = readProfile(await ask42("/v2/me", { headers: { Authorization: `Bearer ${token}` } }));
+    } catch (error) {
+      console.error(`Login failed: ${error.message}`);
+      return goHome(request, response, "failed");
+    }
+
+    users[profile.id] = { ...profile, settings: { ...DEFAULT_SETTINGS, ...users[profile.id]?.settings } };
+    delete sessions[sessionKey(request)];
+    const token = secret();
+    sessions[hash(token)] = { user: profile.id, expires: Date.now() + SESSION_SECONDS * 1000 };
+    save();
+    listeners.change.forEach((listener) => listener(person(profile.id)));
+    goHome(request, response, null, [cookie(request, SESSION_COOKIE, token, SESSION_SECONDS)]);
+  };
+
+  const endSessions = (id) => {
+    for (const [key, { user }] of Object.entries(sessions)) if (user === id) delete sessions[key];
+  };
+  const signedOut = (request, response) => sendJson(response, 200, {}, { "Set-Cookie": cookie(request, SESSION_COOKIE, "", 0) });
+
+  const sendPhoto = async (request, response, id) => {
+    const viewer = requireUser(request);
+    const user = Object.hasOwn(users, id ?? "") ? users[id] : null;
+    const visible = user && (user.settings.showPhoto || user.id === viewer.id) && photos.accepts(user.photo);
+    const photo = visible ? await photos.get(user.photo) : null;
+    if (!photo) throw fail(404, "not_found");
+    response.writeHead(200, {
+      "Content-Type": photo.type,
+      "Cache-Control": "private, max-age=86400",
+      "X-Content-Type-Options": "nosniff",
+    });
+    response.end(photo.body);
+  };
+
+  const actions = {
+    async settings(request, response) {
+      const user = requireUser(request);
+      const body = await readJson(request);
+      for (const [key, value] of Object.entries(body)) {
+        if (!Object.hasOwn(DEFAULT_SETTINGS, key) || typeof value !== "boolean") throw fail(400, "invalid_settings");
+      }
+      Object.assign(user.settings, body);
+      save();
+      listeners.change.forEach((listener) => listener(person(user.id)));
+      sendJson(response, 200, own(user));
+    },
+    async logout(request, response) {
+      const { everywhere } = await readJson(request);
+      const user = userOf(request);
+      if (everywhere === true && user) endSessions(user.id);
+      delete sessions[sessionKey(request)];
+      save();
+      if (user) listeners.remove.forEach((listener) => listener(user.id, { messages: false }));
+      signedOut(request, response);
+    },
+    async delete(request, response) {
+      const user = requireUser(request);
+      await readJson(request);
+      endSessions(user.id);
+      delete users[user.id];
+      save();
+      listeners.remove.forEach((listener) => listener(user.id, { messages: true }));
+      signedOut(request, response);
+    },
+  };
+
+  return {
+    configured,
+    redirects: redirects.map(({ href }) => href),
+    origins: redirects.map(({ origin }) => origin),
+    userOf,
+    requireUser,
+    person,
+    // "change" passes someone's public profile; "remove" passes an id, and whether their messages go too.
+    on: (event, listener) => listeners[event].push(listener),
+    async handle(request, response, next) {
+      const url = new URL(request.url ?? "/", "http://localhost");
+      try {
+        if (request.method === "GET" && url.pathname === "/auth/login") return startLogin(request, response);
+        if (request.method === "GET" && url.pathname === redirectOf(request).pathname) {
+          return await finishLogin(request, response, url.searchParams);
+        }
+        if (!url.pathname.startsWith("/api/auth/")) return next();
+        const name = url.pathname.slice("/api/auth/".length);
+        if (name === "me" && request.method === "GET") return sendJson(response, 200, { user: own(userOf(request)), configured });
+        if (name === "photo" && request.method === "GET") return await sendPhoto(request, response, url.searchParams.get("id"));
+        if (!Object.hasOwn(actions, name)) throw fail(404, "not_found");
+        if (request.method !== "POST") throw fail(405, "method_not_allowed");
+        await actions[name](request, response);
+      } catch (error) {
+        sendError(response, error);
+      }
+    },
+  };
+}

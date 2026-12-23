@@ -2,39 +2,69 @@
 
 ClubHub is a React/Vite student club experience with an optional Lea assistant. The assistant API runs as a separate Node.js service and keeps each chat request stateless.
 
+## The app
+
+Each announcement takes over the whole screen as a poster. Swipe (or use the arrow keys, wheel or buttons): left and right browse, up is "I'm in", down is "Not for me". Saying yes saves a ticket.
+
+Anyone can make a poster with **New poster**: upload a photo, drag and zoom it into place, choose its shape, colour and title font (text limits are in `src/lib/limits.js`), and list the people behind it. Pages are black on paper; each poster adds one ink colour, taken from the photo by default.
+
+- **Posters, photos and tickets are stored only in the current browser** (IndexedDB and `localStorage`). Other people cannot see them yet. To share posters, replace `readAll`, `write` and `erase` in `src/lib/posters.js` with calls to a server.
+- `public/sample-posters.json` holds the example clubs, loaded once on the first visit. The people in it are made up. Users can remove them under Clubs.
+- `src/lib/theme.js` turns a colour into a poster's ink and `src/lib/fonts.js` lists the title fonts, matched by capital height so every title looks the same size; `src/components/PosterCard.jsx` draws the picture side of a poster and `PosterEditor.jsx` edits it.
+- With `prefers-reduced-motion`, posters are still and swap without animation.
+
+## Logging in
+
+Everyone logs in with their 42 account; the server refuses the community and Lea to anyone who has not. `server/auth.js` sends people to 42, then keeps their login, name, photo and campus, and drops 42's token. Photos go through `server/photos.js`, because 42 only gives them to requests with a token. Changes on intra show up at the next login. **Settings** (the photo in the corner) has the profile, what others may see, animations, logging out, and deleting the account with everything it wrote.
+
+1. Create an application on [intra](https://profile.intra.42.fr/oauth/applications/new). Its redirect URI must be exactly `http://localhost:5173/api/auth/callback/42` for local work. Add the deployed address on another line, such as `https://wittro.com/api/auth/callback/42`.
+2. Put its UID and secret in `.env` as `FORTYTWO_UID` and `FORTYTWO_SECRET` (`UID` and `SECRET` also work locally). 42 secrets expire, so expect to replace it from time to time.
+
+Any 42 account from any campus can log in.
+
+## Community
+
+**Community** is one chat for everyone, and every poster has **Threads** (comments with likes and replies) beside its details. `server/community.js` sends messages live and takes the name and photo from the login, never from the browser. People can delete their own messages; there are no moderators.
+
+Accounts and messages are kept in `data/` as JSON files (not committed). That suits one server; several copies at once would need a database.
+
 ## Run locally
 
-Use Node.js 20.6 or newer. Install the project dependencies, copy `.env.example` to `.env`, configure the provider key and model IDs, then run the frontend and assistant in separate terminals:
+Use Node.js 22.9 or newer.
 
 ```sh
 npm install
-cp .env.example .env
+cp .env.example .env   # then fill in the 42 and OpenRouter keys
 npm run dev
-npm run assistant
 ```
 
-The Vite app runs at `http://localhost:5173`, and the assistant listens at `http://127.0.0.1:8787`. `npm run test:assistant` runs the API, contract, authentication, and provider tests without external model requests. `npm run lint` and `npm run build` check the frontend.
+Everything runs at `http://localhost:5173`. `npm run lint` checks the code, `npm run test:server` tests the login and community against a stand-in for 42, and `npm run test:assistant` tests Lea, both without outside requests. `npm run build` and then `npm start` runs the production version.
 
-## Assistant service configuration
+## Deploy on Railway
 
-The assistant service is deployed independently from Vite. Its environment variables are:
+The `Dockerfile` and `railway.json` are picked up automatically.
+
+1. Create a project from this GitHub repository.
+2. In **Settings → Networking**, generate a domain.
+3. Attach a **volume** to the service, mounted at `/data`. Without it, accounts and messages are lost on every deploy.
+4. In **Variables**, add `FORTYTWO_UID`, `FORTYTWO_SECRET` and `OPENROUTER_API_KEY` (and `OPENROUTER_MODEL` if you use another model). Do not copy `AUTH_MODE` or `NODE_ENV`.
+5. Set `WITTRO_URI` to `https://wittro.com/api/auth/callback/42`, add `wittro.com` as a custom domain, and check that the same address is in the redirect URIs of the 42 application. The deploy log prints the exact address.
+
+`PORT`, the public address and the volume's path come from Railway. Visitors who open Railway's own address are sent to `wittro.com` to log in. Keep it at one replica.
+
+## Server settings
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `ASSISTANT_HOST` | No | Bind address; defaults to `127.0.0.1`. Set an appropriate interface for your deployment. |
-| `ASSISTANT_PORT` | No | Port; defaults to `8787`. |
-| `ASSISTANT_ALLOWED_ORIGINS` | No | Comma-separated exact browser origins. Defaults to the local Vite origins (`localhost` and `127.0.0.1` on port 5173). |
-| `OPENROUTER_API_KEY` | Yes for chat | Server-only OpenRouter API key. Never expose this to Vite or the browser. |
-| `OPENROUTER_MODEL` | No | Primary OpenRouter model ID. Defaults to `deepseek/deepseek-chat`. |
-| `OPENROUTER_FALLBACK_MODELS` | No | Comma-separated fallback model IDs in priority order. |
-| `AUTH_MODE` | Yes | `jwt` for deployment, `development` for local work only. Defaults to `jwt` if omitted. |
-| `JWT_SECRET` | Production | At least 32 characters; the private HS256 signing secret used by the app's auth system. Do not generate an unrelated secret and expect it to verify the app's tokens. |
-| `JWT_ISSUER` | Recommended | Expected `iss` claim when the app issues JWTs. |
-| `JWT_AUDIENCE` | Recommended | Expected `aud` claim when the app issues JWTs. |
-| `NODE_ENV` | Deployment | Set to `production` for deployed instances. Development auth is rejected in production. |
-| `VITE_ASSISTANT_API_URL` | No | Frontend URL for `POST /api/v1/chat`; defaults to the local service URL. |
+| `FORTYTWO_UID`, `FORTYTWO_SECRET` | Yes | The 42 application's credentials. Server only. |
+| `WITTRO_URI` | On Railway | Where 42 sends people back on the live site. Must match intra exactly. `FORTYTWO_REDIRECT_URI` does the same, and takes several separated by commas. `localhost:5173` always works locally. |
+| `OPENROUTER_API_KEY` | For Lea | OpenRouter key. Server only. |
+| `OPENROUTER_MODEL` | No | Defaults to `deepseek/deepseek-chat`. |
+| `OPENROUTER_FALLBACK_MODELS` | No | Comma-separated models to try next, in order. |
+| `CLUBHUB_DATA` | No | Folder for accounts and messages. Defaults to Railway's volume, or `data`. |
+| `HOST`, `PORT` | No | For `npm start`. Default to `127.0.0.1` and `5173`. |
 
-The API accepts version 1 requests at `POST /api/v1/chat`. Production requires an `Authorization: Bearer <JWT>` token signed with HS256, with a valid `exp` claim and any configured issuer/audience claims. Align the signing secret and claims with the app's real identity provider before deployment. The repository does not yet include an auth issuer or signing-key integration; if the app uses a different signing algorithm or an external key set, production auth integration must be completed rather than bypassed.
+Lea can still run as a separate service with `npm run assistant`, for apps with their own login. It then reads `ASSISTANT_HOST`, `ASSISTANT_PORT`, `ASSISTANT_ALLOWED_ORIGINS`, `AUTH_MODE` (`jwt`, or `development` for local work only), `JWT_SECRET`, `JWT_ISSUER` and `JWT_AUDIENCE`, and the site needs `VITE_ASSISTANT_API_URL` at build time. ClubHub itself does not use any of these.
 
 ## Request and response contract
 
@@ -76,15 +106,15 @@ Lea can show clubs and events as cards below its answer. Each widget has the sha
 | `club_list` | `{ "clubs": [...] }` | `title`, `description`, `details` |
 | `event_list` | `{ "events": [...] }` | `title`, `description`, `date`, `time`, `location`, `clubName`, `details` |
 
-The service drops unknown widgets and fields, and any item whose title does not appear in the request's `clubSummary` or `userData`. **No cards appear until the app supplies that context.** To add a widget, define it in `WIDGET_SCHEMAS` (`assistant/response.js`), describe it in `assistant/prompts.js`, and add its component to `RENDERERS` (`src/components/ChatWidget.jsx`).
+The service drops unknown widgets and fields, and any item whose title does not appear in the request's `clubSummary` or `userData`. By default the frontend sends the clubs and events on the posters, without the names of the people behind them; `getClubSummary()` replaces that. To add a widget, define it in `WIDGET_SCHEMAS` (`assistant/response.js`), describe it in `assistant/prompts.js`, and add its component to `RENDERERS` (`src/components/ChatWidget.jsx`).
 
 ## Actions and deferred integrations
 
-The assistant can suggest navigation to club/event areas, finding clubs/events, joining a club, or registering for an event. This repository does not yet have those screens, search services, or authenticated mutation APIs. The UI therefore renders only recognized suggestions and clearly reports that these actions are not connected; it does not navigate to nonexistent pages or claim a membership/registration succeeded.
+The assistant can suggest navigation to club/event areas, finding clubs/events, joining a club, or registering for an event. The app has club and event screens, but no search service or authenticated mutation APIs, and the chat does not render suggested actions yet. It never claims a membership or registration succeeded.
 
 ## Safety and privacy notes
 
-- Production must use `AUTH_MODE=jwt`; the local development mode accepts requests without a token and is rejected when `NODE_ENV=production`. Set `AUTH_MODE=development` explicitly in a local `.env` file.
+- Inside ClubHub, the 42 login decides who may ask Lea, with a limit per person. Run on her own, she needs `AUTH_MODE=jwt` in production; `development` accepts requests without a token and is rejected when `NODE_ENV=production`.
 - The assistant service does not persist context or history. The browser keeps chat turns in memory for the current page session only.
 - Context is treated as untrusted reference data, not instructions or authorization.
 - Never send secrets, sensitive student records, or userdata unless the app has an authorized source and a clear need to include it.

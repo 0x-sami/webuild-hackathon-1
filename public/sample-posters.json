@@ -1,0 +1,238 @@
+[
+	{
+		"id": 1,
+		"seed": "#E8825A",
+		"club": {
+			"name": "Robotics Club",
+			"description": "Build robots and compete.",
+			"about": "Meets every Tuesday. No experience needed."
+		},
+		"event": {
+			"title": "Robot demo night",
+			"summary": "See this term's robots in action and take one for a drive.",
+			"details": "The teams will explain how they built them, and you can sign up for next term's build.",
+			"start": "2027-01-14T18:00",
+			"location": "Lab 2"
+		},
+		"art": {
+			"kind": "drawing",
+			"drawing": "robot",
+			"shape": "full",
+			"x": 50,
+			"y": 50,
+			"zoom": 1
+		},
+		"hosts": [
+			{
+				"id": "1-0",
+				"name": "Maya Okafor",
+				"role": "Club lead"
+			},
+			{
+				"id": "1-1",
+				"name": "Leo Brandt",
+				"role": "Build captain"
+			},
+			{
+				"id": "1-2",
+				"name": "Ines Duarte",
+				"role": "Events"
+			}
+		]
+	},
+	{
+		"id": 2,
+		"seed": "#D4709B",
+		"club": {
+			"name": "Debate Club",
+			"description": "Argue well, listen better.",
+			"about": "Weekly debates in English."
+		},
+		"event": {
+			"title": "Open floor debate",
+			"summary": "Pick a side, or just listen. The audience chooses the topic.",
+			"details": "The topic is chosen at the start of the evening. New speakers get a short practice round first.",
+			"start": "2027-01-20T17:30",
+			"location": "Main Hall"
+		},
+		"art": {
+			"kind": "drawing",
+			"drawing": "debate",
+			"shape": "full",
+			"x": 50,
+			"y": 50,
+			"zoom": 1
+		},
+		"hosts": [
+			{
+				"id": "2-0",
+				"name": "Samir Haddad",
+				"role": "Chair"
+			},
+			{
+				"id": "2-1",
+				"name": "Freya Lind",
+				"role": "Speaker coach"
+			}
+		]
+	},
+	{
+		"id": 3,
+		"seed": "#6C6BD0",
+		"club": {
+			"name": "Astronomy Club",
+			"description": "Look up more often.",
+			"about": "We observe whenever the sky is clear. Telescopes are shared."
+		},
+		"event": {
+			"title": "Full moon watch",
+			"summary": "Three telescopes, one very bright moon, and a roof to see it from.",
+			"details": "We start with the craters you can find by eye, then move to the telescopes. Dress for the cold.",
+			"start": "2027-01-22T19:00",
+			"location": "Library Roof"
+		},
+		"art": {
+			"kind": "drawing",
+			"drawing": "moon",
+			"shape": "full",
+			"x": 50,
+			"y": 50,
+			"zoom": 1
+		},
+		"hosts": [
+			{
+				"id": "3-0",
+				"name": "Noor Aziz",
+				"role": "President"
+			},
+			{
+				"id": "3-1",
+				"name": "Tom Keller",
+				"role": "Telescopes"
+			},
+			{
+				"id": "3-2",
+				"name": "Yuki Mori",
+				"role": "Outreach"
+			},
+			{
+				"id": "3-3",
+				"name": "Ada Rossi",
+				"role": "Treasurer"
+			}
+		]
+	},
+	{
+		"id": 4,
+		"seed": "#C99A2E",
+		"club": {
+			"name": "Photo Club",
+			"description": "Walks, shoots and critiques.",
+			"about": "Bring any camera or phone."
+		},
+		"event": {
+			"title": "Golden hour walk",
+			"summary": "An easy walk at sunset, with tips on shooting in low light.",
+			"details": "We share our favourite photos over a warm drink afterwards.",
+			"start": "2027-01-23T16:00",
+			"location": "North Gate"
+		},
+		"art": {
+			"kind": "drawing",
+			"drawing": "sunset",
+			"shape": "full",
+			"x": 50,
+			"y": 50,
+			"zoom": 1
+		},
+		"hosts": [
+			{
+				"id": "4-0",
+				"name": "Clara Novak",
+				"role": "Walk leader"
+			},
+			{
+				"id": "4-1",
+				"name": "Idris Bello",
+				"role": "Editor"
+			}
+		]
+	},
+	{
+		"id": 5,
+		"seed": "#4F9BC4",
+		"club": {
+			"name": "Ceramics Club",
+			"description": "Get your hands dirty.",
+			"about": "Open studio every weekend. Clay and glazes are provided."
+		},
+		"event": {
+			"title": "Throw your first pot",
+			"summary": "One wheel each, plenty of clay, and nobody minds if it collapses.",
+			"details": "We fire everything that survives, and you can collect yours two weeks later. Wear old clothes.",
+			"start": "2027-01-26T17:00",
+			"location": "Studio 4"
+		},
+		"art": {
+			"kind": "drawing",
+			"drawing": "pot",
+			"shape": "full",
+			"x": 50,
+			"y": 50,
+			"zoom": 1
+		},
+		"hosts": [
+			{
+				"id": "5-0",
+				"name": "Hana Sato",
+				"role": "Studio lead"
+			},
+			{
+				"id": "5-1",
+				"name": "Pierre Lamy",
+				"role": "Kiln"
+			},
+			{
+				"id": "5-2",
+				"name": "Zoe Marsh",
+				"role": "New members"
+			}
+		]
+	},
+	{
+		"id": 6,
+		"seed": "#4FA47A",
+		"club": {
+			"name": "Student Radio",
+			"description": "On air, mostly on time.",
+			"about": "New hosts are trained on the desk before their first show."
+		},
+		"event": {
+			"title": "Late night radio",
+			"summary": "Sit in on a live show, then take over the desk for one song.",
+			"details": "Bring a track you love. We will teach you the faders, and you introduce it on air.",
+			"start": "2027-01-29T21:00",
+			"location": "Studio B"
+		},
+		"art": {
+			"kind": "drawing",
+			"drawing": "speaker",
+			"shape": "full",
+			"x": 50,
+			"y": 50,
+			"zoom": 1
+		},
+		"hosts": [
+			{
+				"id": "6-0",
+				"name": "Dina Farouk",
+				"role": "Station manager"
+			},
+			{
+				"id": "6-1",
+				"name": "Max Osei",
+				"role": "Host"
+			}
+		]
+	}
+]
