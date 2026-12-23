@@ -1,14 +1,15 @@
 import { useState } from "react";
+import { photoUrl } from "../lib/photos";
 
 // The club's banner, or the club's name in large letters while there is no picture.
 function ClubBanner({ club, banner, logo })
 {
-	const [missing, setMissing] = useState(false);
+	const [missing, setMissing] = useState(!banner);
 	return (
 		<span className={`@container relative grid aspect-video w-full shrink-0 place-items-center overflow-hidden border-b border-(--line) ${logo && !missing ? "bg-(--ink)" : "bg-(--card)"}`} aria-hidden="true">
 			{missing
 				? <span className="display text-[14cqw]">{club}</span>
-				: <img src={`${import.meta.env.BASE_URL}${banner}`} alt="" draggable="false" onError={() => setMissing(true)} className={`absolute inset-0 size-full ${logo ? "object-contain p-[8%]" : "object-cover"}`} />}
+				: <img src={photoUrl(banner)} alt="" draggable="false" onError={() => setMissing(true)} className={`absolute inset-0 size-full ${logo ? "object-contain p-[8%]" : "object-cover"}`} />}
 		</span>
 	);
 }

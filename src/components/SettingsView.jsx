@@ -50,7 +50,8 @@ function SettingsView({ user })
 				<button type="button" disabled={busy} onClick={() => run(() => logOut())} className={FILLED}>Log out</button>
 				<button type="button" disabled={busy} onClick={() => run(() => logOut(true))} className={TONAL}>Log out on every device</button>
 			</div>
-			{deleting ? (
+			{/* A club's admins share one account, so none of them can delete it. */}
+			{user.admin ? null : deleting ? (
 				<div ref={(el) => el?.scrollIntoView({ block: "center" })} role="alertdialog" aria-label="Delete your account" className="mt-6 rounded-2xl border border-(--line) bg-(--surface) p-4">
 					<p className="font-semibold">Delete your account and everything you've written here?</p>
 					<p className="mt-1 text-sm text-(--soft-ink)">Replies to your comments go too. This can't be undone. Your 42 account isn't affected.</p>

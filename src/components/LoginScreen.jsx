@@ -1,4 +1,5 @@
-import { loadAccount, useAccount } from "../lib/account";
+import { useState } from "react";
+import { loadAccount, logInAsAdmin, useAccount } from "../lib/account";
 import { materialTheme } from "../lib/theme";
 
 const PROBLEMS = {
@@ -41,15 +42,34 @@ function Barcode({ as: Tag = "button", children, ...props })
 // The first thing anyone sees: a ticket in, with the login on its stub. Nothing else is loaded until then.
 function LoginScreen()
 {
-	const { status, configured } = useAccount();
+	const { status, configured, clubs } = useAccount();
+	const [admin, setAdmin] = useState(false);
+	const [club, setClub] = useState("");
+	const [password, setPassword] = useState("");
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState(null);
 	const offline = status === "offline";
-	const problem = offline ? "The server can't be reached right now."
+	const problem = error ? error : offline ? "The server can't be reached right now."
+		: admin ? null
 		: configured ? PROBLEMS[new URLSearchParams(location.search).get("login")]
-		: "Login isn't set up yet. Add FORTYTWO_UID and FORTYTWO_SECRET to .env on the server.";
+		: "Login with 42 isn't set up yet. Add FORTYTWO_UID and FORTYTWO_SECRET to .env on the server.";
+
+	const submit = async (e) =>
+	{
+		e.preventDefault();
+		setBusy(true);
+		setError(null);
+		try { await logInAsAdmin(club, password); }
+		catch (failure)
+		{
+			setError(failure.message);
+			setBusy(false);
+		}
+	};
 
 	return (
 		<main style={COLORS} className="h-dvh min-w-80 overflow-y-auto bg-(--paper) text-(--ink)">
-			<div className="flex min-h-full items-center justify-center p-4">
+			<div className="flex min-h-full flex-col items-center justify-center gap-3 p-4">
 				<div className="entry-ticket notice w-full max-w-sm short:max-w-2xl">
 					<div className="flex min-w-0 flex-col">
 						<div className="flex flex-1 items-center gap-4 px-6 py-10">
@@ -61,11 +81,28 @@ function LoginScreen()
 						{problem && <p role="alert" className="mx-6 mb-6 rounded-[12px] bg-(--error-container) px-4 py-3 text-(--on-error-container)">{problem}</p>}
 					</div>
 					<div className="entry-stub p-6">
-						{offline ? <Barcode type="button" onClick={loadAccount}>Try again</Barcode>
+						{admin && !offline ? (
+							<form onSubmit={submit} className="flex h-full flex-col gap-2">
+								<div className="flex min-h-0 flex-1 gap-2">
+									<select required autoFocus aria-label="Your club" value={club} onChange={(e) => setClub(e.target.value)} className="w-2/5 min-w-0 rounded-lg border border-(--line) bg-white px-2 text-base outline-none focus:ring-2 focus:ring-(--ink)">
+										<option value="" disabled>Your club</option>
+										{clubs.map((name) => <option key={name}>{name}</option>)}
+									</select>
+									<input type="password" required autoComplete="current-password" aria-label="Admin password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="min-w-0 flex-1 border border-(--line) bg-white px-3 text-base outline-none focus:ring-2 focus:ring-(--ink)" />
+								</div>
+								<button type="submit" disabled={busy} className="min-h-0 flex-1 bg-(--ink) font-semibold text-white">{busy ? "Logging in" : "Log in"}</button>
+							</form>
+						)
+							: offline ? <Barcode type="button" onClick={loadAccount}>Try again</Barcode>
 							: configured ? <Barcode as="a" href="/auth/login">{LOGO_42}Log in with 42</Barcode>
 							: <Barcode type="button" disabled>Not ready yet</Barcode>}
 					</div>
 				</div>
+				{!offline && (
+					<button type="button" onClick={() => { setAdmin(!admin); setError(null); setPassword(""); }} className="h-11 px-3 font-semibold underline underline-offset-4">
+						{admin ? "Log in with 42 instead" : "Admin login"}
+					</button>
+				)}
 			</div>
 		</main>
 	);

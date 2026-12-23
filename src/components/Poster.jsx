@@ -11,7 +11,7 @@ export const LABEL = "block text-sm text-(--soft-ink)";
 export const FACE = "flex h-full flex-col overflow-hidden rounded-[20px] bg-(--surface) text-(--ink) select-none";
 
 // One card of the deck. All of it opens the details; the last row is the button that says so.
-function Poster({ poster, onDetails, onEdit })
+function Poster({ poster, canEdit, onDetails, onEdit })
 {
 	const { event } = poster;
 	return (
@@ -21,7 +21,7 @@ function Poster({ poster, onDetails, onEdit })
 			className={`${FACE} cursor-grab border border-(--line) active:cursor-grabbing short:flex-row`}
 		>
 			<PosterCard poster={poster} className="relative min-h-0 flex-1">
-				{poster.mine && (
+				{canEdit && (
 					<button type="button" onClick={onEdit} className="press absolute top-4 right-4 z-10 flex h-11 items-center gap-2 border border-(--line) bg-(--surface) px-4 text-sm font-semibold hover:bg-(--tonal)">
 						<Pencil size={16} aria-hidden="true" /> Edit
 					</button>

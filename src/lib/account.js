@@ -3,7 +3,7 @@ import { allowMotion } from "./motion";
 
 // Who is logged in. `status` is "loading", "in", "out" or "offline".
 const listeners = new Set();
-let state = { status: "loading", user: null, configured: true };
+let state = { status: "loading", user: null, configured: true, clubs: [] };
 
 const update = (next) =>
 {
@@ -25,8 +25,8 @@ export async function loadAccount()
 	{
 		const response = await fetch("/api/auth/me");
 		if (!response.ok) throw new Error();
-		const { user, configured } = await response.json();
-		update({ status: user ? "in" : "out", user, configured });
+		const { user, configured, clubs } = await response.json();
+		update({ status: user ? "in" : "out", user, configured, clubs });
 	}
 	catch { update({ status: "offline" }); }
 }
@@ -42,6 +42,17 @@ async function post(path, body = {})
 	if (response.status === 401) signedOut();
 	if (!response.ok) throw new Error("That didn't work. Try again.");
 	return response.json();
+}
+
+const LOGIN_ERRORS = { 403: "That's not the password.", 429: "Too many tries. Wait a minute." };
+
+export async function logInAsAdmin(club, password)
+{
+	let response;
+	try { response = await fetch("/api/auth/password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ club, password }) }); }
+	catch { throw new Error("The server can't be reached right now."); }
+	if (!response.ok) throw new Error(LOGIN_ERRORS[response.status] ?? "That didn't work. Try again.");
+	update({ status: "in", user: await response.json() });
 }
 
 export const changeSettings = async (settings) => update({ user: await post("settings", settings) });

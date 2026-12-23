@@ -1,12 +1,10 @@
 import { useSyncExternalStore } from "react";
-import { CLUB_POSTERS } from "./clubPosters";
-import { CLUBS } from "./communities";
+import { clubsNow } from "./clubs";
 import { DEFAULT_FONT } from "./fonts";
 import { DEFAULT_SEED } from "./theme";
 
-// Posters live in this browser's IndexedDB, photos included. To share them between people, replace
-// `readAll`, `write` and `erase` with calls to a server; nothing else knows where posters come from.
-// The clubs' own posters (clubPosters.js) are part of the app and never stored.
+// Posters people made before only admins could. They live in this browser's IndexedDB, photos included,
+// and nobody else sees them. The clubs' events come from the server (clubs.js).
 const DATABASE = "clubhub";
 
 let state = { posters: [], ready: false };
@@ -60,7 +58,7 @@ async function erase(ids)
 	await finished(transaction);
 }
 
-const ordered = (posters) => [...posters].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0) || String(a.id).localeCompare(String(b.id)));
+export const ordered = (posters) => [...posters].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0) || String(a.id).localeCompare(String(b.id)));
 
 async function load()
 {
@@ -80,7 +78,7 @@ async function load()
 	const examples = posters.filter((poster) => !poster.mine).map(({ id }) => id);
 	if (examples.length > 0) erase(examples).catch(() => {});
 
-	publish(ordered([...CLUB_POSTERS, ...posters.filter((poster) => poster.mine)]));
+	publish(ordered(posters.filter((poster) => poster.mine)));
 }
 
 export const loadPosters = () => (loading ??= load());
@@ -119,7 +117,6 @@ export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(
 
 export const blankPoster = () => ({
 	id: newId(),
-	mine: true,
 	createdAt: Date.now(),
 	seed: DEFAULT_SEED,
 	font: DEFAULT_FONT,
@@ -133,7 +130,7 @@ const SUMMARY_LIMIT = 6000;
 
 // Plain-text facts for Lea, which only names clubs and events it has been given. Hosts are left out:
 // people's names have no business being sent to a language model.
-export const clubSummary = () => [`Clubs, each with its community: ${CLUBS.map(({ club, name }) => `${club} (${name})`).join(", ")}.`, ...state.posters.map(({ club, event }) =>
+export const clubSummary = () => [`Clubs, each with its community: ${clubsNow().clubs.map(({ club, name }) => `${club} (${name})`).join(", ")}.`, ...[...clubsNow().posters, ...state.posters].map(({ club, event }) =>
 	[
 		`${club.name}: ${club.description} ${club.about}`,
 		`Event: "${event.title}", ${eventDate(event) || "date to be announced"}, ${eventTime(event) || "time to be announced"}, ${event.location || "place to be announced"}. ${event.summary} ${event.details}`,

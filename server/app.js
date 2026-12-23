@@ -1,17 +1,19 @@
 import { resolve } from "node:path";
 import { createAssistantServer } from "../assistant/index.js";
 import { createAuth } from "./auth.js";
+import { createClubs } from "./clubs.js";
 import { createCommunity } from "./community.js";
 import { rateLimit, sendError } from "./http.js";
 
 const CHAT_PATH = "/api/v1/chat";
 const LOCAL_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173";
 
-// Everything ClubHub does on the server: the 42 login, the community and Lea. `handle` works as
+// Everything ClubHub does on the server: the logins, the clubs, the community and Lea. `handle` works as
 // middleware, so `npm run dev` and `npm start` run exactly the same thing.
 export function createApp({ env }) {
   const data = resolve(env.CLUBHUB_DATA || env.RAILWAY_VOLUME_MOUNT_PATH || "data");
   const auth = createAuth({ env, file: `${data}/accounts.json` });
+  const clubs = createClubs({ folder: data, auth });
   const community = createCommunity({ file: `${data}/community.json`, auth });
 
   // Lea is asked in-process, after the login check below, so her own token check is not used.
@@ -40,7 +42,8 @@ export function createApp({ env }) {
     configured: auth.configured,
     redirects: auth.redirects,
     handle: (request, response, next) =>
-      auth.handle(request, response, () => community.handle(request, response, () => chat(request, response, next))),
+      auth.handle(request, response, () =>
+        clubs.handle(request, response, () => community.handle(request, response, () => chat(request, response, next)))),
     close: () => community.close(),
   };
 }

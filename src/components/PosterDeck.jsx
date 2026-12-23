@@ -26,7 +26,7 @@ const hintSeen = () => { try { return localStorage.getItem(HINT_SEEN) !== null; 
 const markHintSeen = () => { try { localStorage.setItem(HINT_SEEN, "yes"); } catch { /* Shown again next time. */ } };
 
 // A hand of cards. Left and right browse and never run out; up says yes, down says no.
-function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onDetails, onEdit, onCreate, onRestart })
+function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onDetails, canEdit, onEdit, onCreate, onRestart })
 {
 	const root = useRef(null);
 	const layers = useRef(new Map());
@@ -340,18 +340,18 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 				{posters.length > 1 && <p className="pointer-events-none absolute bottom-full left-1 mb-3 flex h-11 items-center gap-1 text-sm font-medium tabular-nums"><span key={at} className="tick inline-block font-semibold">{at + 1}</span><span className="text-(--soft-ink)">of {posters.length}</span></p>}
 				{posters.map((poster) => shown.includes(poster.id) && (
 					<div key={poster.id} ref={layer(poster.id)} className="absolute inset-0">
-						<Poster poster={poster} onDetails={() => onDetails(poster)} onEdit={() => onEdit(poster)} />
+						<Poster poster={poster} canEdit={canEdit(poster)} onDetails={() => onDetails(poster)} onEdit={() => onEdit(poster)} />
 						<Stamps />
 					</div>
 				))}
 				{front === END && (
 					<div key={END} ref={layer(END)} className="absolute inset-0">
 						<article className={`${FACE} items-start justify-end border border-dashed border-(--soft-ink) bg-transparent! p-6`}>
-							<h2 className="display text-4xl"><span className="title-words whitespace-normal!">{empty ? "Make the first poster" : "You're all caught up"}</span></h2>
+							<h2 className="display text-4xl"><span className="title-words whitespace-normal!">{empty ? onCreate ? "Make the first poster" : "Nothing planned yet" : "You're all caught up"}</span></h2>
 							<p className="mt-3 text-lg leading-snug text-(--soft-ink)">
-								{empty ? "Add a photo, pick a shape and a colour, and tell people when to come." : "You've been through every poster. Your tickets are in the menu under your photo."}
+								{empty ? onCreate ? "Add a photo, pick a shape and a colour, and tell people when to come." : "New events show up here." : "You've been through every poster. Your tickets are in the menu under your photo."}
 							</p>
-							<button type="button" onClick={empty ? onCreate : onRestart} className={`${FILLED} mt-6`}>{empty ? "Create a poster" : "Look again"}</button>
+							{(!empty || onCreate) && <button type="button" onClick={empty ? onCreate : onRestart} className={`${FILLED} mt-6`}>{empty ? "Create a poster" : "Look again"}</button>}
 						</article>
 					</div>
 				)}

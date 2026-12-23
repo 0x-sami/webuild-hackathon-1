@@ -16,7 +16,7 @@ const CORNER = "absolute top-0 right-0 z-10 grid size-14 place-items-center roun
 const TABS = [["details", "Details"], ["threads", "Threads"]];
 
 // Everything about a poster, with its comments alongside. On phones the two are tabs.
-function ClubDetails({ poster, joined, onToggle, onEdit, onClose })
+function ClubDetails({ poster, joined, canEdit, onToggle, onEdit, onClose })
 {
 	const dialog = useRef(null);
 	// Keeps the last poster on screen while the sheet slides away.
@@ -92,7 +92,7 @@ function ClubDetails({ poster, joined, onToggle, onEdit, onClose })
 								<button type="button" onClick={() => onToggle(shown)} className={`${joined ? TONAL : FILLED} flex-1 wide:flex-none wide:px-10`}>
 									{joined ? "Give back my ticket" : "I'm in"}
 								</button>
-								{shown.mine && (
+								{canEdit && (
 									<button type="button" onClick={() => onEdit(shown)} className={TONAL}><Pencil size={18} aria-hidden="true" /> Edit</button>
 								)}
 							</div>

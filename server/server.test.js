@@ -139,7 +139,7 @@ test("nothing works without logging in", async (t) => {
   const { browser } = await start(t);
   const guest = browser();
   assert.equal((await guest.listen("global")).status, 401);
-  for (const path of ["community/messages", "community/likes", "community/remove", "auth/settings", "auth/delete", "v1/chat"]) {
+  for (const path of ["community/messages", "community/likes", "community/remove", "auth/settings", "auth/delete", "clubs/join", "clubs/poster", "clubs/club", "clubs/decide", "clubs/photos", "v1/chat"]) {
     assert.equal((await guest.post(`/api/${path}`, { room: "global", text: "hi" })).status, 401, path);
   }
   guest.jar.set("clubhub_session", "made-up");
@@ -311,4 +311,145 @@ test("data survives a restart, and a damaged file is never overwritten", async (
   writeFileSync(join(data, "community.json"), "{broken");
   assert.throws(() => createApp({ env: { CLUBHUB_DATA: data } }));
   assert.equal(readFileSync(join(data, "community.json"), "utf8"), "{broken");
+});
+
+const EVENT = { id: "new-event", club: { name: "Akasec" }, event: { title: "Capture the flag", start: "2027-02-01T18:00" }, art: {}, hosts: [{ name: "Sam" }] };
+const PNG = Buffer.from("89504e470d0a1a0a0000", "hex");
+
+test("the password logs in as admin, and only the right one", async (t) => {
+  const { browser } = await start(t, { extra: { FORTYTWO_UID: "", FORTYTWO_SECRET: "" } });
+  const admin = browser();
+  assert.equal((await admin.post("/api/auth/password", { club: "Akasec", password: "wrong" })).status, 403);
+  assert.equal((await admin.post("/api/auth/password", { club: "Akasec" })).status, 403);
+  assert.equal((await admin.post("/api/auth/password", { club: "Nope", password: "verycoolpassword" })).status, 400);
+  assert.equal((await admin.me()).user, null);
+  assert.equal((await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" })).status, 200);
+  assert.equal((await admin.me()).user.admin, true);
+  assert.equal((await admin.post("/api/auth/delete")).status, 403);
+  await admin.post("/api/auth/logout");
+  assert.equal((await admin.me()).user, null);
+  const own = await start(t, { extra: { ADMIN_PASSWORD: "another", ADMIN_PASSWORD_CP_Z3R0: "leet" } });
+  assert.equal((await own.browser().post("/api/auth/password", { club: "CP-Z3R0", password: "another" })).status, 403);
+  assert.equal((await own.browser().post("/api/auth/password", { club: "CP-Z3R0", password: "leet" })).status, 200);
+  assert.equal((await own.browser().post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" })).status, 403);
+  assert.equal((await own.browser().post("/api/auth/password", { club: "Akasec", password: "another" })).status, 200);
+  const statuses = [];
+  for (let i = 0; i < 25; i++) statuses.push((await own.browser().post("/api/auth/password", { club: "Akasec", password: "guess" })).status);
+  assert.equal(statuses.at(-1), 429);
+});
+
+test("only admins can change events and communities", async (t) => {
+  const { app, browser, data } = await start(t);
+  const [admin, sam] = [browser(), browser()];
+  await sam.login("samriver");
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  assert.equal((await sam.me()).user.admin, undefined);
+  for (const path of ["poster", "poster-remove", "club", "decide", "photos"]) {
+    assert.equal((await sam.post(`/api/clubs/${path}`, EVENT)).status, 403, path);
+  }
+
+  const { body: added } = await admin.post("/api/clubs/poster", EVENT);
+  assert.equal(added.posters.at(-1).event.title, "Capture the flag");
+  assert.equal((await admin.post("/api/clubs/poster", { ...EVENT, event: { title: "" } })).status, 400);
+  assert.equal((await admin.post("/api/clubs/poster", { ...EVENT, event: { title: "x", start: "tomorrow" } })).status, 400);
+  const seen = await (await sam.go("/api/clubs")).json();
+  assert.equal(seen.posters.length, 3);
+
+  const akasec = seen.clubs.find(({ club }) => club === "Akasec");
+  const { body: renamed } = await admin.post("/api/clubs/club", { ...akasec, name: "Hackers", club: "WeBuild" });
+  const changed = renamed.clubs.find(({ room }) => room === akasec.room);
+  assert.deepEqual([changed.name, changed.club], ["Hackers", "Akasec"]);
+  const { body: made } = await admin.post("/api/clubs/club", { name: "Chess", banner: "../accounts.json" });
+  assert.match(made.clubs.at(-1).room, /^community:[\w-]+$/);
+  assert.equal(made.clubs.at(-1).banner, null);
+  assert.equal((await sam.say(made.clubs.at(-1).room, "e4")).status, 200);
+  assert.equal((await admin.post("/api/clubs/club", { name: "chess" })).status, 409);
+
+  app.close();
+  const again = await start(t, { data });
+  const later = again.browser();
+  await later.login("samriver");
+  assert.equal((await (await later.go("/api/clubs")).json()).clubs.length, 7);
+});
+
+test("admins upload photos, and nothing else gets in or out", async (t) => {
+  const { browser } = await start(t);
+  const [admin, sam] = [browser(), browser()];
+  await sam.login("samriver");
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  const send = (body, type = "image/png") => admin.go("/api/clubs/photos", { method: "POST", headers: { "Content-Type": type }, body });
+  const { photo } = await (await send(PNG)).json();
+  const got = await sam.go(`/${photo}`);
+  assert.equal(got.headers.get("content-type"), "image/png");
+  assert.deepEqual(Buffer.from(await got.arrayBuffer()), PNG);
+  assert.equal((await send("<svg onload=alert(1)>")).status, 415);
+  assert.equal((await send(PNG, "text/plain")).status, 415);
+  assert.equal((await sam.go("/api/clubs/photos/..%2Faccounts.json")).status, 404);
+  assert.equal((await browser().go(`/${photo}`)).status, 401);
+});
+
+test("people ask to join a club once, and admins decide", async (t) => {
+  const { browser } = await start(t);
+  const [admin, sam, lina] = [browser(), browser(), browser()];
+  await sam.login("samriver");
+  await lina.login("lcosta");
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  const form = { club: "Akasec", name: "Sam River", why: "I like puzzles", status: "accepted" };
+  assert.equal((await sam.post("/api/clubs/join", { ...form, why: " " })).status, 400);
+  assert.equal((await sam.post("/api/clubs/join", { ...form, club: "Nope" })).status, 404);
+  const { body } = await sam.post("/api/clubs/join", form);
+  assert.equal(body.requests[0].status, "pending");
+  assert.equal((await sam.post("/api/clubs/join", form)).status, 409);
+  assert.deepEqual((await (await lina.go("/api/clubs")).json()).requests, []);
+
+  const { requests: [request] } = await (await admin.go("/api/clubs")).json();
+  assert.equal(request.login, "samriver");
+  const decide = (status) => admin.post("/api/clubs/decide", { id: request.id, status });
+  assert.equal((await decide("maybe")).status, 400);
+  await decide("declined");
+  assert.equal((await (await sam.go("/api/clubs")).json()).requests[0].status, "declined");
+  assert.equal((await sam.post("/api/clubs/join", form)).status, 200);
+  await sam.post("/api/auth/delete");
+  assert.deepEqual((await (await admin.go("/api/clubs")).json()).requests, []);
+});
+
+test("an admin cannot touch another club", async (t) => {
+  const { browser } = await start(t);
+  const [akasec, webuild, sam] = [browser(), browser(), browser()];
+  await sam.login("samriver");
+  await akasec.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  await webuild.post("/api/auth/password", { club: "WeBuild", password: "verycoolpassword" });
+  await sam.post("/api/clubs/join", { club: "WeBuild", name: "Sam", why: "To build" });
+  const read = async (who) => (await who.go("/api/clubs")).json();
+  const before = await read(webuild);
+  const [request] = before.requests;
+  const theirs = before.posters.find(({ club }) => club.name === "WeBuild");
+  const community = before.clubs.find(({ club }) => club === "WeBuild");
+
+  assert.deepEqual((await read(akasec)).requests, []);
+  for (const [path, body] of [
+    ["poster", { ...theirs, event: { title: "Taken over" } }],
+    ["poster-remove", { id: theirs.id }],
+    ["club", { ...community, name: "Taken over" }],
+    ["decide", { id: request.id, status: "accepted" }],
+  ]) assert.equal((await akasec.post(`/api/clubs/${path}`, body)).status, 403, path);
+  assert.deepEqual(await read(webuild), before);
+
+  // Whatever the browser claims, a new event belongs to the admin's own club.
+  const { body } = await akasec.post("/api/clubs/poster", { ...EVENT, club: { name: "WeBuild" } });
+  assert.equal(body.posters.at(-1).club.name, "Akasec");
+  assert.equal((await webuild.post("/api/clubs/decide", { id: request.id, status: "accepted" })).body.requests[0].status, "accepted");
+});
+
+test("an admin account without a club is logged out", async (t) => {
+  const { app, browser, data } = await start(t);
+  const admin = browser();
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  app.close();
+  const file = join(data, "accounts.json");
+  writeFileSync(file, readFileSync(file, "utf8").replace('"club":"Akasec"', '"club":"Gone"'));
+  const later = (await start(t, { data })).browser();
+  later.jar.set("clubhub_session", admin.jar.get("clubhub_session"));
+  assert.equal((await later.me()).user, null);
+  assert.equal((await later.post("/api/clubs/poster", EVENT)).status, 401);
 });

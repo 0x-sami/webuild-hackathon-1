@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import gsap from "gsap";
-import { CalendarDays, Layers, MessagesSquare, Users } from "lucide-react";
+import { CalendarDays, LayoutDashboard, Layers, MessagesSquare, Users } from "lucide-react";
 import { sendAssistantMessage } from "./assistantApi";
 import ClubDetails from "./components/ClubDetails";
 import ClubsView from "./components/ClubsView";
 import CommunityView from "./components/CommunityView";
+import DashboardView from "./components/DashboardView";
 import DynamicIsland from "./components/DynamicIsland";
 import EventsView from "./components/EventsView";
 import FloatingNav from "./components/FloatingNav";
@@ -17,8 +18,9 @@ import SettingsView from "./components/SettingsView";
 import TicketsView from "./components/TicketsView";
 import ViewPanel from "./components/ViewPanel";
 import { loadAccount, logOut, useAccount } from "./lib/account";
+import { refreshClubs, removeEvent, saveEvent, useClubs } from "./lib/clubs";
 import { reducedMotion } from "./lib/motion";
-import { blankPoster, loadPosters, removePosters, savePoster, usePosters } from "./lib/posters";
+import { blankPoster, loadPosters, ordered, removePosters, savePoster, usePosters } from "./lib/posters";
 import { DEFAULT_SEED, theme } from "./lib/theme";
 
 // Followed by the user's id, so people sharing a browser keep their own tickets.
@@ -47,8 +49,10 @@ function savedTickets(userId)
 
 function ClubHub({ user })
 {
-	const { posters, ready } = usePosters();
-	const [view, setView] = useState("posters");
+	const { posters: own, ready } = usePosters();
+	const { clubs, posters: events, requests, status } = useClubs();
+	const posters = useMemo(() => ordered([...events, ...own]), [events, own]);
+	const [view, setView] = useState(user.admin ? "dashboard" : "posters");
 	// The community being read, or null for the list of them.
 	const [room, setRoom] = useState(null);
 	const [joined, setJoined] = useState(() => savedTickets(user.id));
@@ -115,16 +119,24 @@ function ClubHub({ user })
 		leave(handled);
 	};
 
+	// Picks up what admins changed whenever someone comes back to the app.
+	useEffect(() =>
+	{
+		const refresh = () => { if (document.visibilityState === "visible") refreshClubs(); };
+		refresh();
+		document.addEventListener("visibilitychange", refresh);
+		return () => document.removeEventListener("visibilitychange", refresh);
+	}, []);
+
 	const closeDetails = useCallback(() => setDetailsId(null), []);
 	const openDetails = ({ id }) => setDetailsId(id);
 
-	// A new poster starts with the club and people from the last one, since those rarely change.
+	const canEdit = (poster) => poster.mine || (user.admin === true && poster.club.name === user.club);
+
 	const create = () =>
 	{
-		const last = posters.find((poster) => poster.mine);
-		const poster = blankPoster();
 		setNotice(null);
-		setEditing({ isNew: true, poster: last ? { ...poster, club: last.club, hosts: last.hosts } : poster });
+		setEditing({ isNew: true, poster: { ...blankPoster(), club: { name: user.club, description: "", about: "" }, hosts: [] } });
 	};
 
 	const edit = (poster) =>
@@ -133,29 +145,27 @@ function ClubHub({ user })
 		setEditing({ isNew: false, poster });
 	};
 
+	// Throws when an event could not be saved, so the editor can stay open.
 	const save = async (poster) =>
 	{
 		const { isNew } = editing;
+		const stored = poster.mine ? await savePoster(poster) : await saveEvent(poster).then(() => true);
 		setEditing(null);
-		if (isNew)
-		{
-			setView("posters");
-			setCurrentId(poster.id);
-		}
-		const stored = await savePoster(poster);
 		if (!stored) setNotice({ text: "This poster couldn't be stored, so it will be gone after you close the page." });
-		else setNotice({ text: isNew ? "Your poster is up" : "Changes saved" });
+		else setNotice({ text: isNew ? "Your event is up" : "Changes saved" });
 	};
 
-	const remove = ({ id }) =>
+	const remove = async ({ id, mine }) =>
 	{
 		setEditing(null);
+		try { await (mine ? removePosters([id]) : removeEvent(id)); }
+		catch (problem) { return setNotice({ text: problem.message }); }
 		setJoined((ids) => ids.filter((other) => other !== id));
-		removePosters([id]);
 		setNotice({ text: "Poster deleted" });
 	};
 
 	const sections = [
+		...(user.admin ? [{ id: "dashboard", label: "Dashboard", icon: LayoutDashboard }] : []),
 		{ id: "posters", label: "Discover", icon: Layers },
 		{ id: "events", label: "What's on", icon: CalendarDays },
 		{ id: "clubs", label: "Clubs", icon: Users },
@@ -164,7 +174,7 @@ function ClubHub({ user })
 
 	return (
 		<main style={theme(current?.seed ?? DEFAULT_SEED)} className="relative h-dvh min-w-80 overflow-clip bg-(--surface) text-(--ink)">
-			{ready && (
+			{ready && status !== "loading" && (
 				<div inert={view !== "posters"} className="appear">
 					<PosterDeck
 						posters={queue}
@@ -174,27 +184,33 @@ function ClubHub({ user })
 						onBrowse={setCurrentId}
 						onChoice={choose}
 						onDetails={openDetails}
+						canEdit={canEdit}
 						onEdit={edit}
-						onCreate={create}
+						onCreate={user.admin ? create : undefined}
 						onRestart={() => { setPassed([]); if (passed.length === 0) setView("tickets"); }}
 					/>
 				</div>
 			)}
 
+			{user.admin && (
+				<ViewPanel open={view === "dashboard"} label="Dashboard">
+					<DashboardView club={user.club} clubs={clubs.filter(({ club }) => club === user.club)} events={events.filter(({ club }) => club.name === user.club)} requests={requests} onCreate={create} onEdit={edit} />
+				</ViewPanel>
+			)}
 			<ViewPanel open={view === "events"} label="What's on">
 				<EventsView posters={posters} joined={joined} onDetails={openDetails} />
 			</ViewPanel>
 			<ViewPanel open={view === "clubs"} label="Clubs">
-				<ClubsView posters={posters} onDetails={openDetails} onCommunity={(id) => { setRoom(id); setView("community"); }} />
+				<ClubsView user={user} clubs={clubs} posters={posters} requests={requests} onDetails={openDetails} onCommunity={(id) => { setRoom(id); setView("community"); }} />
 			</ViewPanel>
 			<ViewPanel open={view === "community"} label="Communities">
-				<CommunityView room={room} onOpen={setRoom} />
+				<CommunityView clubs={clubs} room={room} onOpen={setRoom} />
 			</ViewPanel>
 			<ViewPanel open={view === "tickets"} label="Tickets">
 				<TicketsView posters={posters} joined={joined} onDetails={openDetails} />
 			</ViewPanel>
 			<ViewPanel open={view === "profile"} label="Profile">
-				<ProfileView user={user} posters={posters} onDetails={openDetails} onCreate={create} />
+				<ProfileView user={user} posters={posters} onDetails={openDetails} />
 			</ViewPanel>
 			<ViewPanel open={view === "settings"} label="Settings">
 				<SettingsView user={user} />
@@ -218,6 +234,7 @@ function ClubHub({ user })
 				poster={details}
 				joined={details !== null && joined.includes(details.id)}
 				onToggle={(poster) => { if (joined.includes(poster.id)) leave(poster); else { join(poster); closeDetails(); } }}
+				canEdit={details !== null && canEdit(details)}
 				onEdit={edit}
 				onClose={closeDetails}
 			/>
@@ -226,6 +243,7 @@ function ClubHub({ user })
 					key={editing.poster.id}
 					poster={editing.poster}
 					isNew={editing.isNew}
+					club={editing.poster.mine ? undefined : user.club}
 					onSave={save}
 					onDelete={remove}
 					onClose={() => setEditing(null)}

@@ -1,5 +1,5 @@
 import { ChevronRight, MessagesSquare } from "lucide-react";
-import { CLUBS, GENERAL } from "../lib/communities";
+import { GENERAL } from "../lib/clubs";
 import { theme } from "../lib/theme";
 import ClubBanner from "./ClubBanner";
 import CommunityChat from "./CommunityChat";
@@ -7,9 +7,9 @@ import CommunityChat from "./CommunityChat";
 const CARD = "press overflow-hidden rounded-2xl border border-(--line) bg-(--surface) text-left text-(--ink) hover:bg-(--tonal)";
 
 // The chat for everyone and the clubs' communities, or the discussion of the one that was picked.
-function CommunityView({ room, onOpen })
+function CommunityView({ clubs, room, onOpen })
 {
-	const community = [GENERAL, ...CLUBS].find((other) => other.room === room);
+	const community = [GENERAL, ...clubs].find((other) => other.room === room);
 	if (community) return <CommunityChat key={room} community={community} onBack={() => onOpen(null)} />;
 
 	return (
@@ -27,10 +27,10 @@ function CommunityView({ room, onOpen })
 						<ChevronRight size={22} className="shrink-0" aria-hidden="true" />
 					</button>
 				</li>
-				{CLUBS.map(({ room: id, name, club, banner, logo, seed }) => (
+				{clubs.map(({ room: id, name, club, banner, logo, seed }) => (
 					<li key={id} className="grid">
 						<button type="button" onClick={() => onOpen(id)} style={theme(seed)} className={`${CARD} flex flex-col`}>
-							<ClubBanner club={club} banner={banner} logo={logo} />
+							<ClubBanner key={banner} club={club} banner={banner} logo={logo} />
 							<span className="flex w-full items-center gap-2 p-3 wide:p-4">
 								<span className="min-w-0 flex-1">
 									<span className="display block py-0.5 text-lg wide:text-2xl">{name}</span>
