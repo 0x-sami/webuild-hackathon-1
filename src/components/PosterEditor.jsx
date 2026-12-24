@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, Check, ImagePlus, Pipette, Trash2, UserPlus, X } from "lucide-react";
+import { Check, ImagePlus, Pipette, Search, Trash2, X } from "lucide-react";
+import { asHost, findPeople } from "../lib/account";
 import { LIMITS } from "../lib/limits";
-import { newId } from "../lib/posters";
 import { photoBlob, preparePhoto } from "../lib/photos";
 import { SHAPES, shapeId } from "../lib/shapes";
 import { SEEDS, colorsFromPhoto, theme } from "../lib/theme";
@@ -14,6 +14,7 @@ import { DRAWINGS } from "./PosterArt";
 import PosterCard from "./PosterCard";
 
 const MAX_HOSTS = 12;
+const SEARCH_DELAY_MS = 200;
 // A start is a date and time, only a date, or nothing yet.
 const startOf = (date, time) => (time ? `${date}T${time.slice(0, 5)}` : date);
 const between = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -154,52 +155,102 @@ function FontPicker({ title, value, onChange })
 	);
 }
 
-function HostInput({ label, placeholder, max, value, onChange })
+// Finds people by username. `taken` are the accounts that were already added.
+function PeopleSearch({ taken, onPick })
 {
+	const [query, setQuery] = useState("");
+	// The last answer, with the text it was for.
+	const [found, setFound] = useState({ query: "", people: [], error: null });
+	const wanted = query.trim();
+
+	useEffect(() =>
+	{
+		if (!wanted) return;
+		const controller = new AbortController();
+		const timer = setTimeout(() => findPeople(wanted, controller.signal).then(
+			(people) => setFound({ query: wanted, people, error: null }),
+			(error) => { if (!controller.signal.aborted) setFound({ query: wanted, people: [], error: error.message }); },
+		), SEARCH_DELAY_MS);
+		return () =>
+		{
+			clearTimeout(timer);
+			controller.abort();
+		};
+	}, [wanted]);
+
+	const people = wanted ? found.people.filter(({ author }) => !taken.includes(author)) : [];
+	const answered = wanted !== "" && found.query === wanted;
+	const pick = (person) =>
+	{
+		onPick(person);
+		setQuery("");
+	};
+
 	return (
-		<div className="relative">
-			<input aria-label={label} placeholder={placeholder} maxLength={max} value={value} onChange={(e) => onChange(e.target.value)} className={`${INPUT} pr-16`} />
-			<Count value={value} max={max} className="pointer-events-none absolute inset-y-0 right-4 flex items-center" />
+		<div className="mt-3">
+			<div className="relative">
+				<Search size={18} className="pointer-events-none absolute inset-y-0 left-4 my-auto text-(--soft-ink)" aria-hidden="true" />
+				<input
+					type="search"
+					aria-label="Add a person by username"
+					placeholder="Add a person by username"
+					autoComplete="off"
+					autoCapitalize="none"
+					spellCheck="false"
+					value={query}
+					onChange={(e) => setQuery(e.target.value)}
+					onKeyDown={(e) =>
+					{
+						// Enter would otherwise save the whole poster.
+						if (e.key !== "Enter") return;
+						e.preventDefault();
+						if (answered && people.length > 0) pick(people[0]);
+					}}
+					className={`${INPUT} pl-11`}
+				/>
+			</div>
+			{people.length > 0 && (
+				<ul aria-label="People found" className="mt-1 rounded-xl bg-(--surface-high) p-1">
+					{people.map((person) => (
+						<li key={person.author}>
+							<button type="button" onClick={() => pick(person)} className="press flex w-full items-center gap-3 px-3 py-2 text-left">
+								<Avatar host={asHost(person)} className="size-9 text-xs" />
+								<span className="min-w-0 flex-1 truncate"><b className="font-semibold">{person.name}</b>{person.fullName && <span className="text-(--soft-ink)"> {person.fullName}</span>}</span>
+								{person.role && <span className="shrink-0 text-sm text-(--soft-ink)">{person.role}</span>}
+							</button>
+						</li>
+					))}
+				</ul>
+			)}
+			<p role="status" className="mt-2 px-1 text-sm text-(--soft-ink) empty:hidden">
+				{answered && people.length === 0 && (found.error ?? (found.people.length > 0 ? "They're already on the list." : `Nobody called "${wanted}" has logged in to SPARK yet.`))}
+			</p>
 		</div>
 	);
 }
 
-function HostEditor({ hosts, onChange, onError })
+// The people behind an event. Names and photos come from their accounts; only the role is typed.
+function HostEditor({ hosts, canAdd, onChange })
 {
-	const change = (id, part) => onChange((now) => now.map((host) => (host.id === id ? { ...host, ...part } : host)));
-
-	const addPhoto = async (id, file) =>
-	{
-		if (!file) return;
-		try { change(id, { photo: await preparePhoto(file, { max: 256, square: true }) }); }
-		catch (error) { onError(error.message); }
-	};
-
 	return (
 		<fieldset>
 			<legend className="display mb-3 text-2xl">Who's behind it</legend>
 			<ul className="flex flex-col gap-2">
-				{hosts.map((host, i) => (
-					<li key={host.id} className="flex items-center gap-2">
-						<label className="relative cursor-pointer rounded-full focus-within:ring-2 focus-within:ring-(--accent)">
-							{host.photo || host.name.trim()
-								? <Avatar host={host} className="size-13" />
-								: <span className="grid size-13 place-items-center rounded-full bg-(--tonal) text-(--on-tonal)"><Camera size={20} aria-hidden="true" /></span>}
-							<input type="file" accept="image/*" aria-label={`Photo of person ${i + 1}`} className="absolute inset-0 size-full cursor-pointer opacity-0 file:cursor-pointer" onChange={(e) => { addPhoto(host.id, e.target.files[0]); e.target.value = ""; }} />
-						</label>
-						<div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
-							<HostInput label={`Name of person ${i + 1}`} placeholder="Name" max={LIMITS.hostName} value={host.name} onChange={(name) => change(host.id, { name })} />
-							<HostInput label={`Role of person ${i + 1}`} placeholder="Role" max={LIMITS.hostRole} value={host.role} onChange={(role) => change(host.id, { role })} />
+				{hosts.map((host) => (
+					<li key={host.id} className="flex items-center gap-3">
+						<Avatar host={host} className="size-11 text-sm" />
+						<div className="grid min-w-0 flex-1 items-center gap-x-3 gap-y-1 sm:grid-cols-2">
+							<span className="truncate font-semibold">{host.name}</span>
+							<div className="relative">
+								<input aria-label={`Role of ${host.name}`} placeholder="Role" maxLength={LIMITS.hostRole} value={host.role} onChange={(e) => onChange((now) => now.map((other) => (other.id === host.id ? { ...other, role: e.target.value } : other)))} className={`${INPUT} pr-16`} />
+								<Count value={host.role} max={LIMITS.hostRole} className="pointer-events-none absolute inset-y-0 right-4 flex items-center" />
+							</div>
 						</div>
-						<button type="button" aria-label={`Remove person ${i + 1}`} onClick={() => onChange((now) => now.filter(({ id }) => id !== host.id))} className="press grid size-11 shrink-0 place-items-center"><X size={18} /></button>
+						<button type="button" aria-label={`Remove ${host.name}`} onClick={() => onChange((now) => now.filter(({ id }) => id !== host.id))} className="press grid size-11 shrink-0 place-items-center"><X size={18} /></button>
 					</li>
 				))}
 			</ul>
-			{hosts.length < MAX_HOSTS && (
-				<button type="button" onClick={() => onChange((now) => [...now, { id: newId(), name: "", role: "", photo: null }])} className="press mt-3 flex h-12 items-center gap-2 bg-(--tonal) px-5 font-semibold text-(--on-tonal)">
-					<UserPlus size={18} aria-hidden="true" /> Add a person
-				</button>
-			)}
+			{canAdd && hosts.length < MAX_HOSTS && <PeopleSearch taken={hosts.map(({ user }) => user)} onPick={(person) => onChange((now) => [...now, asHost(person)])} />}
 		</fieldset>
 	);
 }
@@ -275,7 +326,7 @@ function PosterEditor({ poster, isNew, club: fixedClub, onSave, onDelete, onClos
 		if (event.start.startsWith("T")) return setError("Add a date to go with the time.");
 		setBusy(true);
 		setError("");
-		try { await onSave({ ...draft, event, club, hosts: draft.hosts.map((host) => ({ ...host, name: host.name.trim(), role: host.role.trim() })).filter((host) => host.name) }); }
+		try { await onSave({ ...draft, event, club, hosts: draft.hosts.map((host) => ({ ...host, role: host.role.trim() })) }); }
 		catch (problem)
 		{
 			setError(problem.message);
@@ -305,7 +356,8 @@ function PosterEditor({ poster, isNew, club: fixedClub, onSave, onDelete, onClos
 							{!fixedClub && <Field label="Club name" required maxLength={LIMITS.clubName} value={draft.club.name} onChange={setClub("name")} />}
 							<Field label="About the club" area maxLength={LIMITS.about} value={draft.club.about} onChange={setClub("about")} />
 						</fieldset>
-						<HostEditor hosts={draft.hosts} onChange={(change) => setDraft((now) => ({ ...now, hosts: change(now.hosts) }))} onError={setError} />
+						{/* Old posters that only exist in this browser have no accounts to search. */}
+						{(fixedClub || draft.hosts.length > 0) && <HostEditor hosts={draft.hosts} canAdd={fixedClub !== undefined} onChange={(change) => setDraft((now) => ({ ...now, hosts: change(now.hosts) }))} />}
 					</div>
 				</div>
 

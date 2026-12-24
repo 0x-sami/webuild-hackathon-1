@@ -30,7 +30,8 @@ const photo = (value) => matching(value, /^(api\/clubs\/photos\/)?[\w-]{1,64}\.(
 // Admins only manage their own club.
 const checkOwn = (club, user) => { if (club !== user.club) throw fail(403, "not_your_club"); };
 
-function readPoster(input, club, createdAt) {
+// `readHost` turns what the browser sent about one person into what is stored.
+function readPoster(input, club, createdAt, readHost) {
   if (!ID.test(input?.id ?? "")) throw fail(400, "invalid_poster");
   const { event = {}, club: { description, about } = {}, art = {}, hosts } = input;
   const start = text(event.start, 16);
@@ -57,12 +58,7 @@ function readPoster(input, club, createdAt) {
       y: number(art.y, 0, 100, 50),
       zoom: number(art.zoom, 1, 3, 1),
     },
-    hosts: (Array.isArray(hosts) ? hosts : []).slice(0, MAX_HOSTS).map((host) => ({
-      id: matching(host?.id, ID, randomUUID()),
-      name: text(host?.name, 30, true),
-      role: text(host?.role, 24),
-      photo: photo(host?.photo),
-    })),
+    hosts: (Array.isArray(hosts) ? hosts : []).slice(0, MAX_HOSTS).map(readHost),
   };
 }
 
@@ -82,17 +78,28 @@ export function createClubs({ folder, auth }) {
   const checkRate = rateLimit(60, 60_000);
 
   const save = () => saveJson(file, { version: 1, ...data });
+  // People behind an event are stored by account, so their name and photo are always what they show now.
+  const withPeople = (poster) => ({
+    ...poster,
+    hosts: poster.hosts.flatMap((host) => {
+      if (!host.user) return host;
+      const person = auth.person(host.user);
+      return person ? { ...host, name: person.name, photo: person.photo?.slice(1) ?? null } : [];
+    }),
+  });
   const view = (user) => ({
     clubs: data.clubs,
-    posters: data.posters,
+    posters: data.posters.map(withPeople),
     requests: user.admin
       ? data.requests.filter(({ club }) => club === user.club).map((request) => ({ ...request, login: auth.person(request.user)?.name ?? null }))
       : data.requests.filter((request) => request.user === user.id),
   });
 
   auth.on("remove", (id, { messages: erasing }) => {
-    if (!erasing || !data.requests.some(({ user }) => user === id)) return;
-    data.requests = data.requests.filter(({ user }) => user !== id);
+    const isTheirs = ({ user }) => user === id;
+    if (!erasing || !(data.requests.some(isTheirs) || data.posters.some(({ hosts }) => hosts.some(isTheirs)))) return;
+    data.requests = data.requests.filter((request) => !isTheirs(request));
+    data.posters = data.posters.map((poster) => ({ ...poster, hosts: poster.hosts.filter((host) => !isTheirs(host)) }));
     save();
   });
 
@@ -101,7 +108,18 @@ export function createClubs({ folder, auth }) {
       const at = data.posters.findIndex(({ id }) => id === input.id);
       if (at >= 0) checkOwn(data.posters[at].club.name, user);
       if (at < 0 && data.posters.length >= MAX_POSTERS) throw fail(503, "full");
-      const poster = readPoster(input, user.club, data.posters[at]?.createdAt ?? Date.now());
+      const old = data.posters[at];
+      const readHost = (host) => {
+        const role = text(host?.role, 24);
+        if (typeof host?.user === "string" && (auth.canHost(host.user, user) || old?.hosts.some((other) => other.user === host.user))) {
+          return { id: matching(host.id, ID, randomUUID()), user: host.user, role };
+        }
+        // Names typed in before people were picked by username can stay, but not be added.
+        const typed = !host?.user && old?.hosts.find((other) => !other.user && other.id === host?.id);
+        if (!typed) throw fail(400, "invalid_host");
+        return { ...typed, role };
+      };
+      const poster = readPoster(input, user.club, old?.createdAt ?? Date.now(), readHost);
       if (at < 0) data.posters.push(poster);
       else data.posters[at] = poster;
     },
@@ -137,12 +155,24 @@ export function createClubs({ folder, auth }) {
       if (!request) throw fail(404, "not_found");
       checkOwn(request.club, user);
       if (!["pending", "accepted", "declined"].includes(status)) throw fail(400, "invalid_status");
+      if (request.status === status) return;
       request.status = status;
+      // An answer is news to the person who asked, until they have seen it.
+      if (status === "pending") delete request.seen;
+      else request.seen = false;
     },
   };
 
   const forEveryone = {
-    join({ club, name, why, experience }, user) {
+    // Marks answers as read. Only the ones listed, so one that arrives meanwhile is still news.
+    seen({ ids }, user) {
+      if (!Array.isArray(ids)) throw fail(400, "invalid_request");
+      for (const request of data.requests) {
+        if (request.user === user.id && request.seen === false && ids.includes(request.id)) request.seen = true;
+      }
+    },
+
+    join({ club, why, experience }, user) {
       if (user.admin) throw fail(403, "forbidden");
       if (!data.clubs.some((other) => other.club === club)) throw fail(404, "not_found");
       const old = data.requests.find((request) => request.user === user.id && request.club === club);
@@ -151,7 +181,8 @@ export function createClubs({ folder, auth }) {
         id: randomUUID(),
         club,
         user: user.id,
-        name: text(name, 60, true),
+        // From the login, never from the browser.
+        name: user.login,
         why: text(why, 500, true),
         experience: text(experience, 300),
         status: "pending",

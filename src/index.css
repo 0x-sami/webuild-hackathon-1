@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter-tight/wght.css";
 @import "@fontsource/anton/400.css";
 @import "@fontsource/syne/800.css";
 @import "@fontsource/instrument-serif/400.css";
@@ -10,7 +9,7 @@
 
 /* Google Sans Flex cut down to its width and roundness axes (see assets/fonts/LICENSE). */
 @font-face {
-  font-family: "ClubHub Rounded";
+  font-family: "Spark Rounded";
   src: url("./assets/fonts/display-latin.woff2") format("woff2");
   font-stretch: 50% 151%;
   font-display: swap;
@@ -31,7 +30,8 @@
 
 :root {
   --out: cubic-bezier(0.16, 1, 0.3, 1);
-  font-family: "Inter Tight Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  /* Helvetica comes with Apple devices. Others use what they have in its place, usually Arial. */
+  font-family: Helvetica, "Helvetica Neue", Arial, sans-serif;
   color-scheme: light;
   scrollbar-color: rgb(0 0 0 / 25%) transparent;
   scrollbar-width: thin;
@@ -43,7 +43,7 @@
 body {
   margin: 0;
   overflow: hidden;
-  background: #fdf7ff;
+  background: #fff;
 }
 
 button {
@@ -60,10 +60,8 @@ button:disabled {
 }
 
 .display {
-  font-family: "ClubHub Rounded", "Inter Tight Variable", sans-serif;
-  font-weight: 400;
-  font-variation-settings: "wdth" 104, "ROND" 100;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   line-height: 1.1;
 }
 
@@ -144,13 +142,13 @@ button:disabled {
 @property --state { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
 
 /* Registered as colours, so the app blends from one poster's scheme to the next. */
-@property --bg { syntax: "<color>"; inherits: true; initial-value: #fdf7ff; }
-@property --surface { syntax: "<color>"; inherits: true; initial-value: #f7f2fa; }
-@property --surface-high { syntax: "<color>"; inherits: true; initial-value: #ece6ee; }
-@property --accent { syntax: "<color>"; inherits: true; initial-value: #65558f; }
-@property --card { syntax: "<color>"; inherits: true; initial-value: #e9ddff; }
-@property --tonal { syntax: "<color>"; inherits: true; initial-value: #e8def8; }
-@property --tertiary { syntax: "<color>"; inherits: true; initial-value: #ffd8e4; }
+@property --bg { syntax: "<color>"; inherits: true; initial-value: #fff; }
+@property --surface { syntax: "<color>"; inherits: true; initial-value: #fff; }
+@property --surface-high { syntax: "<color>"; inherits: true; initial-value: #f2f2f2; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --card { syntax: "<color>"; inherits: true; initial-value: #e5e5e5; }
+@property --tonal { syntax: "<color>"; inherits: true; initial-value: #e5e5e5; }
+@property --tertiary { syntax: "<color>"; inherits: true; initial-value: #000; }
 
 .dynamic {
   transition: --bg 500ms, --surface 500ms, --surface-high 500ms, --accent 500ms, --card 500ms, --tonal 500ms, --tertiary 500ms;
@@ -299,7 +297,7 @@ button:disabled {
 }
 
 .art-text {
-  font: 650 100px "Inter Tight Variable", "Helvetica Neue", Helvetica, sans-serif;
+  font: 650 100px Helvetica, "Helvetica Neue", Arial, sans-serif;
   letter-spacing: -0.03em;
 }
 
@@ -324,7 +322,7 @@ button:disabled {
   border: 1px solid var(--line);
   border-radius: 16px;
   background: radial-gradient(circle 12px at var(--first), var(--line) 96%, #0000) border-box,
-    radial-gradient(circle 12px at var(--second), var(--line) 96%, #0000) border-box, var(--surface);
+    radial-gradient(circle 12px at var(--second), var(--line) 96%, #0000) border-box, #fff;
   mask: radial-gradient(circle 11px at var(--first), #0000 96%, #000) var(--half-first),
     radial-gradient(circle 11px at var(--second), #0000 96%, #000) var(--half-second);
 }

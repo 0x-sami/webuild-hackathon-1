@@ -7,10 +7,6 @@ const PROBLEMS = {
 	expired: "That login took too long or was opened twice. Try again.",
 	failed: "42 didn't confirm the login. Try again in a moment.",
 };
-// Placeholders. Set the name, and import a square image as the logo (`import logo from "../assets/logo.svg"`).
-const APP_NAME = "App name";
-const APP_LOGO = null;
-
 const COLORS = theme();
 // Widths of a bar, a gap, a bar and so on. Decoration only: it is not a code that scans.
 const WIDTHS = [2, 1, 1, 2, 3, 2, 1, 1, 4, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 4, 2, 1, 1, 2, 3, 1, 1, 3, 1, 1, 2, 2, 1, 4, 1, 1, 2, 1, 1, 3, 2, 2, 1, 1, 3, 1, 2, 3, 1, 1, 1, 2, 2, 1, 1, 2];
@@ -68,15 +64,14 @@ function LoginScreen()
 	};
 
 	return (
-		<main style={COLORS} className="h-dvh min-w-80 overflow-y-auto bg-(--bg) text-(--ink)">
+		<main style={COLORS} className="h-dvh min-w-80 overflow-y-auto bg-white text-(--ink)">
 			<div className="flex min-h-full flex-col items-center justify-center gap-3 p-4">
 				<div className="entry-ticket notice w-full max-w-sm short:max-w-2xl">
 					<div className="flex min-w-0 flex-col">
-						<div className="flex flex-1 items-center gap-4 px-6 py-10">
-							{APP_LOGO
-								? <img src={APP_LOGO} alt="" className="size-16 shrink-0 rounded-2xl object-cover" />
-								: <div className="grid size-16 shrink-0 place-items-center rounded-2xl bg-(--card) text-sm font-medium text-(--on-card)" aria-hidden="true">Logo</div>}
-							<h1 className="display min-w-0 text-4xl wrap-anywhere">{APP_NAME}</h1>
+						<div className="flex flex-1 items-center justify-center gap-4 px-6 py-10">
+							{/* Brightened to pure white and blended, so the logo's background disappears into the ticket. */}
+							<img src="/Logo.png" alt="" className="size-20 shrink-0 brightness-105 mix-blend-multiply" />
+							<h1 className="display min-w-0 text-4xl wrap-anywhere">SPARK</h1>
 						</div>
 						{problem && <p role="alert" className="mx-6 mb-6 rounded-2xl bg-(--error-container) px-4 py-3 text-(--on-error-container)">{problem}</p>}
 					</div>
@@ -84,11 +79,11 @@ function LoginScreen()
 						{admin && !offline ? (
 							<form onSubmit={submit} className="flex h-full flex-col gap-2">
 								<div className="flex min-h-0 flex-1 gap-2">
-									<select required autoFocus aria-label="Your club" value={club} onChange={(e) => setClub(e.target.value)} className="w-2/5 min-w-0 rounded-xl border border-(--outline) bg-(--surface) px-2 text-base outline-none focus:ring-2 focus:ring-(--accent)">
+									<select required autoFocus aria-label="Your club" value={club} onChange={(e) => setClub(e.target.value)} className="w-2/5 min-w-0 rounded-xl border border-(--outline) bg-white px-2 text-base outline-none focus:ring-2 focus:ring-(--accent)">
 										<option value="" disabled>Your club</option>
 										{clubs.map((name) => <option key={name}>{name}</option>)}
 									</select>
-									<input type="password" required autoComplete="current-password" aria-label="Admin password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="min-w-0 flex-1 border border-(--outline) bg-(--surface) px-3 text-base outline-none focus:ring-2 focus:ring-(--accent)" />
+									<input type="password" required autoComplete="current-password" aria-label="Admin password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="min-w-0 flex-1 border border-(--outline) bg-white px-3 text-base outline-none focus:ring-2 focus:ring-(--accent)" />
 								</div>
 								<button type="submit" disabled={busy} className="press min-h-0 flex-1 bg-(--accent) font-semibold text-(--on-accent)">{busy ? "Logging in" : "Log in"}</button>
 							</form>

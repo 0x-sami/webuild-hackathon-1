@@ -1,4 +1,4 @@
-const SANS = '"Inter Tight Variable", "Helvetica Neue", Helvetica, Arial, sans-serif';
+const SANS = 'Helvetica, "Helvetica Neue", Arial, sans-serif';
 
 // The height of a capital letter, in ems, for every font. Fonts draw letters at very different sizes
 // for the same font size, so titles are matched on this instead.
@@ -8,12 +8,12 @@ const CAP_HEIGHT = 0.72;
 // to move the text down, in ems, so its capitals sit exactly in the middle of the line; it is
 // 0.72 / cap * (cap - (ascent - descent)) / 2 from the font's own measurements.
 export const FONTS = [
-	{ id: "grotesk", label: "Clean", family: SANS, weight: 650, tracking: -0.03, lift: 0 },
+	{ id: "grotesk", label: "Clean", family: SANS, weight: 700, tracking: -0.03, lift: 0.01 },
 	{ id: "condensed", label: "Tall", family: `"Anton", ${SANS}`, weight: 400, tracking: -0.01, lift: 0.005 },
 	{ id: "wide", label: "Wide", family: `"Syne", ${SANS}`, weight: 800, tracking: -0.04, lift: -0.006 },
 	{ id: "editorial", label: "Editorial", family: '"Instrument Serif", Georgia, serif', weight: 400, tracking: -0.03, lift: 0.02 },
 	{ id: "classic", label: "Classic", family: '"DM Serif Display", Georgia, serif', weight: 400, tracking: -0.02, lift: -0.022 },
-	{ id: "rounded", label: "Round", family: `"ClubHub Rounded", ${SANS}`, weight: 400, tracking: -0.02, lift: 0.019, settings: '"wdth" 104, "ROND" 100' },
+	{ id: "rounded", label: "Round", family: `"Spark Rounded", ${SANS}`, weight: 400, tracking: -0.02, lift: 0.019, settings: '"wdth" 104, "ROND" 100' },
 	{ id: "brush", label: "Brush", family: '"Caveat Brush", cursive', weight: 400, tracking: -0.01, lift: 0 },
 	{ id: "typewriter", label: "Typewriter", family: '"Space Mono", monospace', weight: 700, tracking: -0.07, lift: -0.03 },
 	{ id: "pixel", label: "Pixel", family: '"Pixelify Sans", monospace', weight: 700, tracking: -0.02, lift: -0.001 },

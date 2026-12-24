@@ -7,10 +7,8 @@ export const LIMITS = {
 	details: 400,
 	clubName: 30,
 	about: 200,
-	hostName: 30,
 	hostRole: 24,
 	message: 500,
-	fullName: 60,
 	why: 500,
 	experience: 300,
 };

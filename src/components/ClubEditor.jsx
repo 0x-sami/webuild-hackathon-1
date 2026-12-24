@@ -3,12 +3,12 @@ import { Check, ImagePlus } from "lucide-react";
 import { saveClub } from "../lib/clubs";
 import { LIMITS } from "../lib/limits";
 import { photoUrl, preparePhoto } from "../lib/photos";
-import { SEEDS, theme } from "../lib/theme";
+import { DEFAULT_SEED, SEEDS, theme } from "../lib/theme";
 import ClubBanner from "./ClubBanner";
 import Field from "./Field";
 import FormSheet from "./FormSheet";
 
-const BLANK = { name: "", seed: SEEDS[0], banner: null, logo: false };
+const BLANK = { name: "", seed: DEFAULT_SEED, banner: null, logo: false };
 
 // Makes a community for the admin's club, or changes the one it is given.
 function ClubEditor({ club, owner, onClose })

@@ -313,7 +313,7 @@ test("data survives a restart, and a damaged file is never overwritten", async (
   assert.equal(readFileSync(join(data, "community.json"), "utf8"), "{broken");
 });
 
-const EVENT = { id: "new-event", club: { name: "Akasec" }, event: { title: "Capture the flag", start: "2027-02-01T18:00" }, art: {}, hosts: [{ name: "Sam" }] };
+const EVENT = { id: "new-event", club: { name: "Akasec" }, event: { title: "Capture the flag", start: "2027-02-01T18:00" }, art: {}, hosts: [] };
 const PNG = Buffer.from("89504e470d0a1a0a0000", "hex");
 
 test("the password logs in as admin, and only the right one", async (t) => {
@@ -372,6 +372,52 @@ test("only admins can change events and communities", async (t) => {
   assert.equal((await (await later.go("/api/clubs")).json()).clubs.length, 7);
 });
 
+test("the people behind an event are picked by username", async (t) => {
+  const { browser } = await start(t);
+  const [admin, other, sam, lina] = [browser(), browser(), browser(), browser()];
+  await sam.login("samriver");
+  await lina.login("lcosta");
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  await other.post("/api/auth/password", { club: "WeBuild", password: "verycoolpassword" });
+  const find = async (who, q) => (await who.go(`/api/auth/people?q=${q}`)).json();
+  assert.equal((await sam.go("/api/auth/people?q=l")).status, 403);
+  assert.equal((await browser().go("/api/auth/people?q=l")).status, 401);
+  assert.deepEqual((await find(admin, "")).people, []);
+  const { people: [found] } = await find(admin, "MRIV");
+  assert.deepEqual([found.name, found.fullName, found.role], ["samriver", null, ""]);
+
+  // A role is for admins only, and other clubs' admins are not found.
+  assert.equal((await sam.post("/api/auth/settings", { role: "Boss" })).status, 400);
+  assert.equal((await admin.post("/api/auth/settings", { role: "x".repeat(25) })).status, 400);
+  assert.equal((await admin.post("/api/auth/settings", { role: " President " })).body.settings.role, "President");
+  const { people: admins } = await find(admin, "admin");
+  assert.deepEqual(admins.map(({ name, role }) => [name, role]), [["Akasec admin", "President"]]);
+
+  const save = (hosts) => admin.post("/api/clubs/poster", { ...EVENT, hosts });
+  assert.equal((await save([{ name: "Made up", role: "Boss" }])).status, 400);
+  assert.equal((await save([{ user: "admin-webuild" }])).status, 400);
+  const { body } = await save([{ user: found.author, name: "Made up", role: "Mentor" }]);
+  const [host] = body.posters.at(-1).hosts;
+  assert.deepEqual([host.name, host.role, host.photo.startsWith("api/auth/photo")], ["samriver", "Mentor", true]);
+
+  const read = async () => (await (await lina.go("/api/clubs")).json()).posters.at(-1).hosts;
+  await sam.post("/api/auth/settings", { showPhoto: false });
+  assert.equal((await read())[0].photo, null);
+  await sam.post("/api/auth/delete");
+  assert.deepEqual(await read(), []);
+});
+
+test("names typed in before people had accounts can stay on an event", async (t) => {
+  const data = mkdtempSync(join(tmpdir(), "clubhub-"));
+  const typed = { id: "h1", name: "Old Name", role: "Host", photo: null };
+  writeFileSync(join(data, "clubs.json"), JSON.stringify({ version: 1, clubs: [], requests: [], posters: [{ ...EVENT, hosts: [typed] }] }));
+  const { browser } = await start(t, { data });
+  const admin = browser();
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  const save = async (hosts) => (await admin.post("/api/clubs/poster", { ...EVENT, hosts })).body.posters[0].hosts;
+  assert.deepEqual(await save([{ ...typed, name: "Changed", role: "Mentor" }]), [{ ...typed, role: "Mentor" }]);
+});
+
 test("admins upload photos, and nothing else gets in or out", async (t) => {
   const { browser } = await start(t);
   const [admin, sam] = [browser(), browser()];
@@ -399,6 +445,8 @@ test("people ask to join a club once, and admins decide", async (t) => {
   assert.equal((await sam.post("/api/clubs/join", { ...form, club: "Nope" })).status, 404);
   const { body } = await sam.post("/api/clubs/join", form);
   assert.equal(body.requests[0].status, "pending");
+  // Whatever name the browser sends, the request carries the 42 login.
+  assert.equal(body.requests[0].name, "samriver");
   assert.equal((await sam.post("/api/clubs/join", form)).status, 409);
   assert.deepEqual((await (await lina.go("/api/clubs")).json()).requests, []);
 
@@ -411,6 +459,35 @@ test("people ask to join a club once, and admins decide", async (t) => {
   assert.equal((await sam.post("/api/clubs/join", form)).status, 200);
   await sam.post("/api/auth/delete");
   assert.deepEqual((await (await admin.go("/api/clubs")).json()).requests, []);
+});
+
+test("an answer stays news until the person who asked has seen it", async (t) => {
+  const { browser } = await start(t);
+  const [admin, sam, lina] = [browser(), browser(), browser()];
+  await sam.login("samriver");
+  await lina.login("lcosta");
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  const mine = async () => (await (await sam.go("/api/clubs")).json()).requests[0];
+  const { body } = await sam.post("/api/clubs/join", { club: "Akasec", name: "Sam River", why: "I like puzzles" });
+  const { id } = body.requests[0];
+  const decide = (status) => admin.post("/api/clubs/decide", { id, status });
+  assert.equal((await mine()).seen, undefined);
+
+  await decide("accepted");
+  assert.equal((await mine()).seen, false);
+  await lina.post("/api/clubs/seen", { ids: [id] });
+  await admin.post("/api/clubs/seen", { ids: [id] });
+  assert.equal((await mine()).seen, false);
+  assert.equal((await sam.post("/api/clubs/seen", {})).status, 400);
+  assert.equal((await sam.post("/api/clubs/seen", { ids: [id] })).body.requests[0].seen, true);
+
+  // The same answer again is not news, but a different one is.
+  await decide("accepted");
+  assert.equal((await mine()).seen, true);
+  await decide("pending");
+  assert.equal((await mine()).seen, undefined);
+  await decide("declined");
+  assert.equal((await mine()).seen, false);
 });
 
 test("an admin cannot touch another club", async (t) => {

@@ -1,14 +1,34 @@
-import { Hct, QuantizerCelebi, SchemeMonochrome, SchemeTonalSpot, Score, TonalPalette, argbFromHex, hexFromArgb } from "@material/material-color-utilities";
+import { Hct, QuantizerCelebi, SchemeTonalSpot, Score, TonalPalette, argbFromHex, hexFromArgb } from "@material/material-color-utilities";
 
-export const DEFAULT_SEED = "#7C6BC4";
-export const SEEDS = ["#E8825A", "#D4709B", "#A673C9", "#6C6BD0", "#4F9BC4", "#3FA39B", "#4FA47A", "#C99A2E"];
+// Black and white, until a poster or club brings a colour.
+export const DEFAULT_SEED = "#000000";
+export const SEEDS = [DEFAULT_SEED, "#E8825A", "#D4709B", "#A673C9", "#6C6BD0", "#4F9BC4", "#3FA39B", "#4FA47A", "#C99A2E"];
 
 const GRAY = "#8E8E8E";
 const GRAY_BELOW = 14;
 const cache = new Map();
 
+// What every seed without a colour of its own gets instead of Material's greys.
+const BLACK_AND_WHITE = {
+	"--bg": "#FFFFFF",
+	"--surface": "#FFFFFF",
+	"--surface-high": "#F2F2F2",
+	"--ink": "#000000",
+	"--soft-ink": "#525252",
+	"--line": "#D4D4D4",
+	"--outline": "#737373",
+	"--accent": "#000000",
+	"--on-accent": "#FFFFFF",
+	"--card": "#E5E5E5",
+	"--on-card": "#000000",
+	"--tonal": "#E5E5E5",
+	"--on-tonal": "#000000",
+	"--tertiary": "#000000",
+	"--on-tertiary": "#FFFFFF",
+};
+
 // Material You: a whole colour scheme made from one seed colour. The app takes its seed from the poster on
-// top of the deck; posters, clubs and tickets bring their own. The tones are fixed by Material, so text is
+// top of the deck, and is black and white without one; posters, clubs and tickets bring their own. The tones are fixed by Material, so text is
 // readable on any colour a user picks. `--art`, `--a…` and `--b…` are the steps the drawings are made of.
 export function theme(seed)
 {
@@ -16,11 +36,11 @@ export function theme(seed)
 	if (!cache.has(key))
 	{
 		const source = Hct.fromInt(argbFromHex(key));
-		// Tonal Spot would invent a colour for a grey seed.
-		const Scheme = source.chroma < 8 ? SchemeMonochrome : SchemeTonalSpot;
-		const scheme = new Scheme(source, false, 0);
+		// Material would invent a colour for a grey seed.
+		const gray = source.chroma < 8;
+		const scheme = new SchemeTonalSpot(source, false, 0);
 		const role = (name) => hexFromArgb(scheme[name]);
-		const ink = TonalPalette.fromHueAndChroma(source.hue, source.chroma < 8 ? source.chroma : Math.min(52, Math.max(44, source.chroma)));
+		const ink = TonalPalette.fromHueAndChroma(source.hue, gray ? 0 : Math.min(52, Math.max(44, source.chroma)));
 		const tone = (value) => hexFromArgb(ink.tone(value));
 
 		cache.set(key,
@@ -51,6 +71,7 @@ export function theme(seed)
 			"--a80": tone(80), "--a85": tone(85), "--a90": tone(88), "--a95": tone(93),
 			"--b50": tone(56), "--b65": tone(69), "--b70": tone(63),
 			"--b80": tone(99), "--b85": tone(80), "--b90": tone(93), "--b95": tone(99),
+			...(gray && BLACK_AND_WHITE),
 		});
 	}
 	return cache.get(key);

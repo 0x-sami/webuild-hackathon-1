@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { LogOut, Settings, Ticket, UserRound } from "lucide-react";
+import { LayoutGrid, LogOut, Settings, UserRound } from "lucide-react";
 import { asPerson } from "../lib/account";
 import PersonAvatar from "./PersonAvatar";
 
 const PAGES = [
+	{ id: "space", label: "My Space", icon: LayoutGrid },
 	{ id: "settings", label: "Settings", icon: Settings },
-	{ id: "tickets", label: "Tickets", icon: Ticket },
 	{ id: "profile", label: "Profile", icon: UserRound },
 ];
 const ROW = "press flex h-13 w-full items-center gap-4 rounded-2xl px-4 text-left text-lg font-semibold focus-visible:-outline-offset-4";
 
-// The photo in the corner, and the menu that drops down from it.
-function ProfileMenu({ user, active, tickets, onSelect, onLogOut })
+// The photo in the corner, and the menu that drops down from it. `news` is how many clubs answered a request
+// since My Space was last opened.
+function ProfileMenu({ user, active, news, onSelect, onLogOut })
 {
 	const [open, setOpen] = useState(false);
 	const root = useRef(null);
@@ -55,11 +56,12 @@ function ProfileMenu({ user, active, tickets, onSelect, onLogOut })
 				type="button"
 				data-account
 				onClick={() => setOpen(!open)}
-				aria-label={`Account menu for ${user.login}`}
+				aria-label={`Account menu for ${user.login}${news > 0 ? `, ${news} new` : ""}`}
 				aria-expanded={open}
 				className={`relative block rounded-full ${open || PAGES.some(({ id }) => id === active) ? "ring-4 ring-(--accent)" : ""}`}
 			>
 				<PersonAvatar person={asPerson(user)} className="size-11 text-sm" />
+				{news > 0 && <span className="absolute -top-0.5 -right-0.5 size-3.5 rounded-full border-2 border-(--bg) bg-(--error)" aria-hidden="true" />}
 			</button>
 			{open && (
 				<nav ref={menu} aria-label="Account" className="menu absolute top-full right-0 mt-2 w-60 rounded-3xl bg-(--surface-high) p-2 text-(--ink) shadow-lg shadow-black/15">
@@ -69,7 +71,7 @@ function ProfileMenu({ user, active, tickets, onSelect, onLogOut })
 								<button type="button" onClick={() => { close(); onSelect(id); }} aria-current={active === id ? "page" : undefined} className={`${ROW} ${active === id ? "bg-(--tonal) text-(--on-tonal)" : ""}`}>
 									<Icon size={22} strokeWidth={2} aria-hidden="true" />
 									{label}
-									{id === "tickets" && tickets > 0 && <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-(--accent) px-1.5 text-(--on-accent) text-sm leading-none font-bold">{tickets}</span>}
+									{id === "space" && news > 0 && <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-(--error) px-1.5 text-(--on-error) text-sm leading-none font-bold">{news}<span className="sr-only"> new</span></span>}
 								</button>
 							</li>
 						))}

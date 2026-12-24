@@ -12,12 +12,13 @@ const ERRORS = {
 	forbidden: "Only admins can do that.",
 	not_your_club: "That belongs to another club.",
 	invalid_text: "Some of the text is missing or too long.",
+	invalid_host: "Someone you added is no longer on SPARK. Remove them and try again.",
 	invalid_date: "That date isn't valid.",
 	request_too_large: "That picture is too big.",
 };
 
 // The chat for everyone, shown above the clubs' own communities.
-export const GENERAL = { room: "global", name: "General", about: "Everyone on ClubHub, about anything.", seed: "#8A8A80" };
+export const GENERAL = { room: "global", name: "General", about: "Everyone on SPARK, about anything.", seed: "#8A8A80" };
 
 // The clubs' communities, their events, and requests to join: those for their club for admins, otherwise your own.
 let state = { clubs: [], posters: [], requests: [], status: "loading" };
@@ -44,7 +45,7 @@ async function ask(path, options)
 		response = await fetch(`${API}${path}`, options);
 		result = await response.json();
 	}
-	catch { throw new Error("Couldn't reach ClubHub. Check your connection and try again."); }
+	catch { throw new Error("Couldn't reach SPARK. Check your connection and try again."); }
 	if (response.status === 401) signedOut();
 	if (!response.ok) throw new Error(ERRORS[result.error] ?? "That didn't work. Try again.");
 	return result;
@@ -72,16 +73,13 @@ async function uploaded(photo)
 
 export async function saveEvent(poster)
 {
-	const [photo, hosts] = await Promise.all([
-		uploaded(poster.art.photo),
-		Promise.all(poster.hosts.map(async (host) => ({ ...host, photo: await uploaded(host.photo) }))),
-	]);
-	await post("/poster", { ...poster, art: { ...poster.art, photo }, hosts });
+	await post("/poster", { ...poster, art: { ...poster.art, photo: await uploaded(poster.art.photo) } });
 }
 
 export const removeEvent = (id) => post("/poster-remove", { id });
 export const saveClub = async (club) => post("/club", { ...club, banner: await uploaded(club.banner) });
 export const askToJoin = (form) => post("/join", form);
 export const decide = (id, status) => post("/decide", { id, status });
+export const markSeen = (ids) => post("/seen", { ids });
 
 export const isSameClub = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();

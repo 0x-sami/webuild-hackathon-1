@@ -13,8 +13,14 @@ gsap.registerPlugin(useGSAP);
 const CLIP = "inset(0 calc(50% - var(--w) * 0.5px) calc(100% - var(--h) * 1px) round calc(var(--r) * 1px))";
 const IDLE = { "--w": 104, "--h": 40, "--r": 8 };
 
-function Notice({ notice: { text, saved }, poster, onOpen, onUndo })
+function Notice({ notice: { text, saved, view }, poster, onOpen, onUndo, onView })
 {
+	if (!poster && view) return (
+		<div className="flex h-full items-center gap-3 pr-2 pl-5">
+			<p className="min-w-0 flex-1 truncate text-sm font-semibold">{text}</p>
+			<button type="button" onClick={() => onView(view)} className="press h-9 shrink-0 bg-(--tonal) px-4 text-sm font-semibold text-(--on-tonal)">View</button>
+		</div>
+	);
 	if (!poster) return <p className="flex h-full items-center justify-center px-5 text-center text-sm font-semibold">{text}</p>;
 	const Icon = saved ? Check : X;
 	return (
@@ -31,9 +37,9 @@ function Notice({ notice: { text, saved }, poster, onOpen, onUndo })
 	);
 }
 
-// Lea's button and chat, and where the app says what just happened. `notice` is { text }, or
+// Lea's button and chat, and where the app says what just happened. `notice` is { text }, with a `view` if there is a screen to open, or
 // { saved } together with the poster it is about. `app` is what Lea's cards show, and `app.onGo` opens a screen.
-function DynamicIsland({ greeting = "Ask Lea", onSend, app, notice, poster, onOpen, onUndo })
+function DynamicIsland({ greeting = "Ask Lea", onSend, app, notice, poster, onOpen, onUndo, onView })
 {
 	const [open, setOpen] = useState(false);
 	// Keeps the last notice readable while the island closes over it.
@@ -97,7 +103,7 @@ function DynamicIsland({ greeting = "Ask Lea", onSend, app, notice, poster, onOp
 					<ChatWindow onClose={() => setOpen(false)} onSend={onSend} app={{ ...app, onGo: (...place) => { setOpen(false); app.onGo(...place); } }} />
 				</div>
 				<div ref={message} role="status" className="invisible absolute inset-x-0 top-0 mx-auto max-w-90 opacity-0" style={{ height: last?.poster ? 64 : 48 }}>
-					{last && <Notice {...last} onOpen={onOpen} onUndo={onUndo} />}
+					{last && <Notice {...last} onOpen={onOpen} onUndo={onUndo} onView={onView} />}
 				</div>
 				<button
 					ref={pill}

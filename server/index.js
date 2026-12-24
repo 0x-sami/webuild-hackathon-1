@@ -69,7 +69,7 @@ const host = process.env.HOST ?? "127.0.0.1";
 createServer((request, response) => {
   if (request.url === "/health") return response.writeHead(200, { "Content-Type": "text/plain" }).end("ok");
   app.handle(request, response, () => serveFile(request, response));
-}).listen(port, host, () => console.info(`ClubHub is running on http://${host}:${port}`));
+}).listen(port, host, () => console.info(`SPARK is running on http://${host}:${port}`));
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {

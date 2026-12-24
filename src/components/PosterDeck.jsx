@@ -332,7 +332,7 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 		>
 			<div ref={tint} className="absolute inset-0 bg-(--card) opacity-0 transition-opacity duration-300" />
 			<header className="pointer-events-none absolute inset-x-0 top-0 flex h-17 items-center px-4 wide:px-8">
-				<p className="display hidden text-xl wide:block short:hidden">ClubHub</p>
+				<p className="flex items-center gap-2 short:hidden"><img src="/Logo.png" alt="" draggable="false" className="size-10 brightness-105 mix-blend-multiply" /><span className="display hidden text-xl wide:block">SPARK</span></p>
 			</header>
 
 			{front !== END && <DeckControl {...control("up")} className="deck-up" />}
@@ -349,7 +349,7 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 						<article className={`${FACE} items-start justify-end bg-(--surface-high)! p-6`}>
 							<h2 className="display text-4xl"><span className="title-words whitespace-normal!">{empty ? onCreate ? "Make the first poster" : "Nothing planned yet" : "You're all caught up"}</span></h2>
 							<p className="mt-3 text-lg leading-snug text-(--soft-ink)">
-								{empty ? onCreate ? "Add a photo, pick a shape and a colour, and tell people when to come." : "New events show up here." : "You've been through every poster. Your tickets are in the menu under your photo."}
+								{empty ? onCreate ? "Add a photo, pick a shape and a colour, and tell people when to come." : "New events show up here." : "You've been through every poster. Your tickets are in My Space, in the menu under your photo."}
 							</p>
 							{(!empty || onCreate) && <button type="button" onClick={empty ? onCreate : onRestart} className={`${FILLED} mt-6`}>{empty ? "Create a poster" : "Look again"}</button>}
 						</article>
