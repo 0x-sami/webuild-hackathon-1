@@ -10,7 +10,7 @@ const FLICK = 0.55;
 const DONE_MS = 1000;
 const HINT_SEEN = "clubhub.deck-hint";
 const END = "end";
-const KEYS = { ArrowLeft: "right", ArrowRight: "left", ArrowUp: "up", ArrowDown: "down" };
+const KEYS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
 // The neighbours are fanned out behind the front card, so there is visibly something on either side.
 const POSES = {
 	front: { x: 0, y: 0, xPercent: 0, rotation: 0, scale: 1, opacity: 1 },
@@ -40,12 +40,14 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 	const thrown = useRef(new Map());
 	const wheelAt = useRef(0);
 	const [done, setDone] = useState(null);
+	// With only two cards the other one is on both sides, so it lies where it was last sent.
+	const [sentTo, setSentTo] = useState(null);
 
 	const at = Math.max(0, posters.findIndex((poster) => poster.id === currentId));
 	const front = posters[at]?.id ?? END;
 	const next = posters.length > 1 ? posters[(at + 1) % posters.length].id : null;
 	const previous = posters.length > 1 ? posters[(at - 1 + posters.length) % posters.length].id : null;
-	const roleOf = (id) => (id === front ? "front" : id === next ? "next" : "previous");
+	const roleOf = (id) => (id === front ? "front" : id === next && !(next === previous && sentTo === "left") ? "next" : "previous");
 
 	const canGo = (side) => front !== END && (!sideways(side) || posters.length > 1);
 	const beneath = (side) => (side === "right" ? previous : next);
@@ -92,6 +94,8 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 			const pose = POSES[roleOf(id)];
 			const part = id === beneath(side) ? pull * 0.6 : 0;
 			gsap.set(layers.current.get(id), {
+				// The card that comes next lies on top of the other one, whichever side it is on.
+				zIndex: id === beneath(side) ? DEPTH.next : DEPTH.previous,
 				xPercent: pose.xPercent * (1 - part),
 				rotation: pose.rotation * (1 - part),
 				scale: pose.scale + (1 - pose.scale) * part,
@@ -156,7 +160,11 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 			flushSync(() =>
 			{
 				setDone({ side, n: performance.now() });
-				if (sideways(side)) onBrowse(target);
+				if (sideways(side))
+				{
+					setSentTo(side);
+					onBrowse(target);
+				}
 				else onChoice(poster, side === "up", target);
 			});
 		};
