@@ -16,6 +16,7 @@ import PosterDeck from "./components/PosterDeck";
 import PosterEditor from "./components/PosterEditor";
 import ProfileMenu from "./components/ProfileMenu";
 import ProfileView from "./components/ProfileView";
+import PullToRefresh from "./components/PullToRefresh";
 import SettingsView from "./components/SettingsView";
 import TicketsView from "./components/TicketsView";
 import SparklersView from "./components/SparklersView";
@@ -260,6 +261,7 @@ function Spark({ user })
 
 	return (
 		<main style={colors} className="dynamic relative h-dvh min-w-80 overflow-clip bg-(--bg) text-(--ink)">
+			<PullToRefresh />
 			{ready && status !== "loading" && (
 				<div inert={view !== "posters"} className="appear">
 					<PosterDeck

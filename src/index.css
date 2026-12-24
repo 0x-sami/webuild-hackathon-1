@@ -43,6 +43,8 @@
 body {
   margin: 0;
   overflow: hidden;
+  /* The app has its own pull to refresh. */
+  overscroll-behavior-y: none;
   background: #fff;
 }
 

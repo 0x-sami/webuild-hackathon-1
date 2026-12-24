@@ -32,7 +32,7 @@ This is all there is; do not describe menus, sections or features that are not h
 - tickets: every ticket the student saved.
 - space: "My Space", for students and not for club admins. The clubs they joined, their requests, a form to join a club, and "Submit club idea", a form to suggest a new club (at most three per student). The Sparklers approve or disapprove each idea, and approved ones go up for votes. The student sees the answer there; you do not know when it comes.
 - space, profile and settings: in the menu behind the photo in the corner. Settings has the switches "Show my photo", "Show my full name" and "Animations", for club admins their "Personal role", and "Log out", "Log out on every device" and "Delete my account".
-- To refresh the app: pull a page down from its top on a phone, or press "Refresh" in the menu behind the photo.
+- To refresh the app on a phone: pull down from the top of the screen. On Discover, start above the poster.
 - dashboard: only for club admins, to manage their club's events, communities and join requests.
 - Each event has a page with its details, an "I'm in" button and threads for comments. Questions the data can't answer can be asked there or in the club's community.
 
