@@ -9,13 +9,13 @@ function ProfileView({ user, posters, onDetails })
 	return (
 		<div className="px-4 pt-20 pb-32 wide:px-8">
 			<h2 className="display text-4xl wide:text-6xl">Profile</h2>
-			<section aria-label="Your profile" className="mt-6 flex max-w-2xl overflow-hidden rounded-2xl border border-(--line) bg-(--surface)">
-				<PersonAvatar person={asPerson(user)} className="min-h-32 w-28 rounded-none! border-0 border-r text-4xl wide:min-h-40 wide:w-40" />
+			<section aria-label="Your profile" className="mt-6 flex max-w-2xl overflow-hidden rounded-3xl bg-(--surface-high)">
+				<PersonAvatar person={asPerson(user)} className="min-h-32 w-28 rounded-none! text-4xl wide:min-h-40 wide:w-40" />
 				<div className="min-w-0 flex-1">
-					<p className="border-b border-(--line) px-4 py-3 text-3xl font-semibold tracking-tight wrap-anywhere">{user.login}</p>
+					<p className="px-4 pt-4 pb-1 text-3xl font-semibold tracking-tight wrap-anywhere">{user.login}</p>
 					<dl className="grid grid-cols-2 leading-snug font-semibold">
 						<div className="min-w-0 px-4 py-3 wrap-anywhere"><dt className="text-sm font-normal text-(--soft-ink)">Name</dt><dd>{user.name}</dd></div>
-						<div className="min-w-0 border-l border-(--line) px-4 py-3"><dt className="text-sm font-normal text-(--soft-ink)">Campus</dt><dd>{user.campus ?? "Not given"}</dd></div>
+						<div className="min-w-0 px-4 py-3"><dt className="text-sm font-normal text-(--soft-ink)">Campus</dt><dd>{user.campus ?? "Not given"}</dd></div>
 					</dl>
 				</div>
 			</section>

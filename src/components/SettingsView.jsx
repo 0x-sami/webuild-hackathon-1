@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { changeSettings, deleteAccount, logOut } from "../lib/account";
-import { FILLED, TONAL } from "./Poster";
+import { DANGER, FILLED, TONAL } from "./Poster";
 
-const HEADING = "display mt-12 border-b border-(--line) pb-3 text-2xl";
+const HEADING = "display mt-10 mb-3 px-2 text-2xl";
 
 function Switch({ label, hint, on, disabled, onChange })
 {
 	return (
-		<button type="button" role="switch" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)} className="flex w-full items-center justify-between gap-6 rounded-none border-b border-(--line) py-4 text-left focus-visible:-outline-offset-4">
+		<button type="button" role="switch" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)} className="flex w-full items-center justify-between gap-6 rounded-3xl bg-(--surface-high) px-5 py-4 text-left not-first-of-type:mt-1 focus-visible:-outline-offset-4">
 			<span><span className="block font-semibold">{label}</span><span className="block text-sm text-(--soft-ink)">{hint}</span></span>
-			<span aria-hidden="true" className={`flex h-8 w-14 shrink-0 rounded-full border border-(--line) p-0.5 transition-colors ${on ? "justify-end bg-(--ink)" : "bg-(--surface)"}`}>
-				<span className={`w-6 rounded-full ${on ? "bg-(--surface)" : "bg-(--ink)"}`} />
+			<span aria-hidden="true" className={`flex h-8 w-14 shrink-0 items-center rounded-full border-2 px-1 transition-colors ${on ? "border-(--accent) bg-(--accent)" : "border-(--outline)"}`}>
+				<span className={`size-6 rounded-full transition-[translate,scale,background-color] duration-200 ${on ? "translate-x-5 bg-(--on-accent)" : "-translate-x-0.5 scale-[0.67] bg-(--outline)"}`} />
 			</span>
 		</button>
 	);
@@ -36,7 +36,7 @@ function SettingsView({ user })
 	return (
 		<div className="mx-auto max-w-2xl px-4 pt-20 pb-32">
 			<h2 className="display text-4xl wide:text-6xl">Settings</h2>
-			{error && <p role="alert" className="mt-4 font-semibold text-[#B3261E]">{error}</p>}
+			{error && <p role="alert" className="mt-4 font-semibold text-(--error)">{error}</p>}
 
 			<h3 className={HEADING}>What others see</h3>
 			<Switch label="Show my photo" hint="In Communities and Threads. When off, people see the start of your login." on={settings.showPhoto} disabled={busy} onChange={change("showPhoto")} />
@@ -52,16 +52,16 @@ function SettingsView({ user })
 			</div>
 			{/* A club's admins share one account, so none of them can delete it. */}
 			{user.admin ? null : deleting ? (
-				<div ref={(el) => el?.scrollIntoView({ block: "center" })} role="alertdialog" aria-label="Delete your account" className="mt-6 rounded-2xl border border-(--line) bg-(--surface) p-4">
+				<div ref={(el) => el?.scrollIntoView({ block: "center" })} role="alertdialog" aria-label="Delete your account" className="mt-6 rounded-3xl bg-(--surface-high) p-5">
 					<p className="font-semibold">Delete your account and everything you've written here?</p>
 					<p className="mt-1 text-sm text-(--soft-ink)">Replies to your comments go too. This can't be undone. Your 42 account isn't affected.</p>
 					<div className="mt-4 flex flex-wrap gap-2">
 						<button type="button" autoFocus onClick={() => setDeleting(false)} className={TONAL}>Keep it</button>
-						<button type="button" disabled={busy} onClick={() => run(deleteAccount)} className={FILLED}>Delete everything</button>
+						<button type="button" disabled={busy} onClick={() => run(deleteAccount)} className={DANGER}>Delete everything</button>
 					</div>
 				</div>
 			) : (
-				<button type="button" onClick={() => setDeleting(true)} className="mt-4 h-11 font-semibold text-[#B3261E] underline underline-offset-4">Delete my account</button>
+				<button type="button" onClick={() => setDeleting(true)} className="press mt-4 h-11 px-4 font-semibold text-(--error)">Delete my account</button>
 			)}
 		</div>
 	);

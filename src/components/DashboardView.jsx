@@ -8,7 +8,7 @@ import ClubEditor from "./ClubEditor";
 import { FILLED, TONAL } from "./Poster";
 
 const REFRESH_MS = 20_000;
-const CARD = "overflow-hidden rounded-2xl border border-(--line) bg-(--surface)";
+const CARD = "overflow-hidden rounded-md bg-(--surface-high)";
 const HEADING = "display text-2xl wide:text-3xl";
 const SMALL = "h-11! text-sm";
 const EMPTY = "px-4 py-5 text-(--soft-ink)";
@@ -17,9 +17,9 @@ function Row({ title, note, seed, onEdit })
 {
 	return (
 		<li className="flex items-center gap-3 border-t border-(--line) py-2 pr-2 pl-4 first:border-t-0">
-			<span style={theme(seed)} className="size-4 shrink-0 rounded-full border border-(--line) bg-(--card)" aria-hidden="true" />
+			<span style={theme(seed)} className="size-4 shrink-0 bg-(--art)" aria-hidden="true" />
 			<span className="min-w-0 flex-1 leading-snug"><span className="block truncate font-semibold">{title}</span><span className="block truncate text-sm text-(--soft-ink)">{note}</span></span>
-			<button type="button" onClick={onEdit} aria-label={`Edit ${title}`} className="press flex h-11 shrink-0 items-center gap-2 px-3 text-sm font-semibold hover:bg-(--tonal)"><Pencil size={16} aria-hidden="true" /> Edit</button>
+			<button type="button" onClick={onEdit} aria-label={`Edit ${title}`} className="press flex h-11 shrink-0 items-center gap-2 px-3 text-sm font-semibold text-(--accent)"><Pencil size={16} aria-hidden="true" /> Edit</button>
 		</li>
 	);
 }
@@ -41,7 +41,7 @@ function Request({ request, onDecide })
 				) : (
 					<>
 						<span className="text-sm font-semibold">{status === "accepted" ? "Accepted" : "Declined"}</span>
-						<button type="button" onClick={() => onDecide(id, "pending")} className="h-11 px-2 text-sm font-semibold underline underline-offset-4">Undo</button>
+						<button type="button" onClick={() => onDecide(id, "pending")} className="press h-11 px-4 text-sm font-semibold text-(--accent)">Undo</button>
 					</>
 				)}
 			</div>
@@ -93,7 +93,7 @@ function DashboardView({ club, clubs, events, requests, onCreate, onEdit })
 
 				<section aria-labelledby="dashboard-requests">
 					<h3 id="dashboard-requests" className={HEADING}>Join requests{pending.length > 0 && ` (${pending.length})`}</h3>
-					{error && <p role="alert" className="mt-3 font-semibold text-[#B3261E]">{error}</p>}
+					{error && <p role="alert" className="mt-3 font-semibold text-(--error)">{error}</p>}
 					<div className={`${CARD} mt-4`}>
 						{pending.length === 0 ? <p className={EMPTY}>Nobody is waiting. Requests from the Clubs page land here.</p>
 							: <ul>{pending.map((request) => <Request key={request.id} request={request} onDecide={onDecide} />)}</ul>}

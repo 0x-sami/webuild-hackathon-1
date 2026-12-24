@@ -8,7 +8,7 @@ const PAGES = [
 	{ id: "tickets", label: "Tickets", icon: Ticket },
 	{ id: "profile", label: "Profile", icon: UserRound },
 ];
-const ROW = "press flex h-13 w-full items-center gap-4 rounded-none px-4 text-left text-lg font-semibold hover:bg-(--tonal) focus-visible:-outline-offset-4";
+const ROW = "press flex h-13 w-full items-center gap-4 rounded-2xl px-4 text-left text-lg font-semibold focus-visible:-outline-offset-4";
 
 // The photo in the corner, and the menu that drops down from it.
 function ProfileMenu({ user, active, tickets, onSelect, onLogOut })
@@ -57,23 +57,23 @@ function ProfileMenu({ user, active, tickets, onSelect, onLogOut })
 				onClick={() => setOpen(!open)}
 				aria-label={`Account menu for ${user.login}`}
 				aria-expanded={open}
-				className={`relative block ${open || PAGES.some(({ id }) => id === active) ? "ring-4 ring-(--card)" : ""}`}
+				className={`relative block rounded-full ${open || PAGES.some(({ id }) => id === active) ? "ring-4 ring-(--accent)" : ""}`}
 			>
-				<PersonAvatar person={asPerson(user)} className="size-11 rounded-lg text-sm" />
+				<PersonAvatar person={asPerson(user)} className="size-11 text-sm" />
 			</button>
 			{open && (
-				<nav ref={menu} aria-label="Account" className="menu absolute top-full right-0 mt-2 w-60 overflow-hidden rounded-2xl border border-(--line) bg-(--surface) text-(--ink) shadow-lg">
+				<nav ref={menu} aria-label="Account" className="menu absolute top-full right-0 mt-2 w-60 rounded-3xl bg-(--surface-high) p-2 text-(--ink) shadow-lg shadow-black/15">
 					<ul>
 						{PAGES.map(({ id, label, icon: Icon }) => (
 							<li key={id}>
-								<button type="button" onClick={() => { close(); onSelect(id); }} aria-current={active === id ? "page" : undefined} className={`${ROW} ${active === id ? "bg-(--tonal)" : ""}`}>
+								<button type="button" onClick={() => { close(); onSelect(id); }} aria-current={active === id ? "page" : undefined} className={`${ROW} ${active === id ? "bg-(--tonal) text-(--on-tonal)" : ""}`}>
 									<Icon size={22} strokeWidth={2} aria-hidden="true" />
 									{label}
-									{id === "tickets" && tickets > 0 && <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-(--card) px-1.5 text-sm leading-none font-bold">{tickets}</span>}
+									{id === "tickets" && tickets > 0 && <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-(--accent) px-1.5 text-(--on-accent) text-sm leading-none font-bold">{tickets}</span>}
 								</button>
 							</li>
 						))}
-						<li className="border-t border-(--line)">
+						<li className="mt-2 border-t border-(--line) pt-2">
 							<button type="button" onClick={() => { close(); onLogOut(); }} className={ROW}>
 								<LogOut size={22} strokeWidth={2} aria-hidden="true" />
 								Log out

@@ -27,17 +27,17 @@ function ClubEditor({ club, owner, onClose })
 
 	return (
 		<FormSheet title={club ? "Edit community" : "New community"} seed={draft.seed} submit={club ? "Save changes" : "Create community"} onSubmit={() => saveClub(draft)} onClose={onClose}>
-			<div className="relative overflow-hidden rounded-2xl border border-b-0 border-(--line)">
+			<div className="relative overflow-hidden rounded-2xl">
 				<ClubBanner key={draft.banner ? photoUrl(draft.banner) : ""} club={owner} banner={draft.banner} logo={draft.logo} />
-				<label className="press absolute right-3 bottom-3 flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-(--line) bg-(--surface) px-4 font-semibold focus-within:ring-2 focus-within:ring-(--ink) hover:bg-(--tonal)">
+				<label className="press absolute right-3 bottom-3 flex h-11 cursor-pointer items-center gap-2 rounded-md bg-(--surface) px-4 font-semibold focus-within:ring-2 focus-within:ring-(--accent)">
 					<ImagePlus size={18} aria-hidden="true" /> {draft.banner ? "Change banner" : "Add a banner"}
 					<input type="file" accept="image/*" aria-label="Banner" className="sr-only" onChange={(e) => { addBanner(e.target.files[0]); e.target.value = ""; }} />
 				</label>
 			</div>
-			{problem && <p role="alert" className="font-semibold text-[#B3261E]">{problem}</p>}
+			{problem && <p role="alert" className="font-semibold text-(--error)">{problem}</p>}
 			{draft.banner && (
 				<label className="flex items-center gap-3 text-sm font-semibold">
-					<input type="checkbox" checked={draft.logo} onChange={(e) => set("logo")(e.target.checked)} className="size-5 accent-(--ink)" />
+					<input type="checkbox" checked={draft.logo} onChange={(e) => set("logo")(e.target.checked)} className="size-5 accent-(--accent)" />
 					Show the whole picture on black, for logos
 				</label>
 			)}
@@ -46,7 +46,7 @@ function ClubEditor({ club, owner, onClose })
 				<legend className="mb-2 text-sm font-semibold">Colour</legend>
 				<div className="flex flex-wrap gap-1.5">
 					{SEEDS.map((seed) => (
-						<button key={seed} type="button" aria-label={`Colour ${seed}`} aria-pressed={draft.seed === seed} onClick={() => set("seed")(seed)} className="grid size-11 place-items-center border border-(--line)" style={{ background: theme(seed)["--card"] }}>
+						<button key={seed} type="button" aria-label={`Colour ${seed}`} aria-pressed={draft.seed === seed} onClick={() => set("seed")(seed)} className="grid size-11 place-items-center" style={{ background: theme(seed)["--art"] }}>
 							{draft.seed === seed && <Check size={20} strokeWidth={3} aria-hidden="true" />}
 						</button>
 					))}

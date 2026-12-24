@@ -346,7 +346,7 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 				))}
 				{front === END && (
 					<div key={END} ref={layer(END)} className="absolute inset-0">
-						<article className={`${FACE} items-start justify-end border border-dashed border-(--soft-ink) bg-transparent! p-6`}>
+						<article className={`${FACE} items-start justify-end bg-(--surface-high)! p-6`}>
 							<h2 className="display text-4xl"><span className="title-words whitespace-normal!">{empty ? onCreate ? "Make the first poster" : "Nothing planned yet" : "You're all caught up"}</span></h2>
 							<p className="mt-3 text-lg leading-snug text-(--soft-ink)">
 								{empty ? onCreate ? "Add a photo, pick a shape and a colour, and tell people when to come." : "New events show up here." : "You've been through every poster. Your tickets are in the menu under your photo."}

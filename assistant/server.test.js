@@ -27,10 +27,8 @@ test("serves a stateless chat response and exact-origin CORS headers", async () 
   await withServer({
     env,
     complete: async (messages) => {
-      assert.equal(messages[1].role, "user");
-      assert.equal(messages[2].role, "assistant");
-      assert.equal(messages[3].role, "user");
-      return JSON.stringify({ assistantText: "Welcome!", actions: [] });
+      assert.equal(messages.at(-1).content, "Can you help?");
+      return JSON.stringify({ assistantText: "Welcome!", widgets: [] });
     },
   }, async (baseUrl) => {
     const response = await fetch(`${baseUrl}/api/v1/chat`, {
@@ -40,7 +38,7 @@ test("serves a stateless chat response and exact-origin CORS headers", async () 
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        version: 1,
+        version: 2,
         messages: [
           { role: "user", content: "Hi" },
           { role: "assistant", content: "Hello" },
@@ -51,12 +49,28 @@ test("serves a stateless chat response and exact-origin CORS headers", async () 
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("access-control-allow-origin"), "http://localhost:5173");
     assert.deepEqual(await response.json(), {
-      version: 1,
+      version: 2,
       assistantText: "Welcome!",
-      actions: [],
       widgets: [],
     });
   });
+});
+
+test("asks again when the answer is not JSON, and never passes plain text on", async () => {
+  for (const [answers, status, body] of [
+    [["Plain text.", '{"assistantText":"Hi","widgets":[]}'], 200, { version: 2, assistantText: "Hi", widgets: [] }],
+    [["Plain text.", "More text.", "Not reached."], 502, { error: "ai_completion_failed" }],
+  ]) {
+    await withServer({ env, complete: async () => answers.shift() }, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/v1/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ version: 2, messages: [{ role: "user", content: "Hi" }] }),
+      });
+      assert.equal(response.status, status);
+      assert.deepEqual(await response.json(), body);
+    });
+  }
 });
 
 test("rejects unauthorized production requests before reading the body", async () => {

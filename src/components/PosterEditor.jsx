@@ -9,7 +9,7 @@ import { FONTS, DEFAULT_FONT, fontStyle } from "../lib/fonts";
 import { CLOSE, SHEET } from "./ClubDetails";
 import Field, { Count, INPUT } from "./Field";
 import { Avatar } from "./Hosts";
-import { FILLED, TONAL } from "./Poster";
+import { DANGER, FILLED, TONAL } from "./Poster";
 import { DRAWINGS } from "./PosterArt";
 import PosterCard from "./PosterCard";
 
@@ -43,7 +43,7 @@ function CardStudio({ draft, onArt, onSeed, photoColors, onPhoto, busy })
 				onDragOver={(e) => { e.preventDefault(); setOver(true); }}
 				onDragLeave={() => setOver(false)}
 				onDrop={(e) => { e.preventDefault(); setOver(false); if (e.dataTransfer.files[0]) onPhoto(e.dataTransfer.files[0]); }}
-				className={`relative h-72 shrink-0 overflow-hidden rounded-2xl transition-shadow wide:h-auto wide:min-h-56 wide:flex-1 wide:rounded-2xl border-b border-(--line) ${over ? "ring-4 ring-(--accent) ring-inset" : ""}`}
+				className={`relative h-72 shrink-0 overflow-hidden rounded-2xl transition-shadow wide:h-auto wide:min-h-56 wide:flex-1 ${over ? "ring-4 ring-(--accent) ring-inset" : ""}`}
 			>
 				<PosterCard poster={draft} still className="absolute inset-0" />
 				{movable && (
@@ -65,7 +65,7 @@ function CardStudio({ draft, onArt, onSeed, photoColors, onPhoto, busy })
 						className="absolute inset-0 cursor-grab touch-none rounded-[inherit] focus-visible:-outline-offset-4 active:cursor-grabbing"
 					/>
 				)}
-				<button type="button" onClick={() => file.current.click()} disabled={busy} className={`press absolute flex h-12 items-center gap-2 whitespace-nowrap border border-(--line) bg-(--surface) px-5 font-semibold ${movable || art.kind === "drawing" ? "right-3 bottom-3" : "top-1/2 left-1/2 -translate-1/2"}`}>
+				<button type="button" onClick={() => file.current.click()} disabled={busy} className={`press absolute flex h-12 items-center gap-2 whitespace-nowrap bg-(--tonal) px-5 font-semibold text-(--on-tonal) ${movable || art.kind === "drawing" ? "right-3 bottom-3" : "top-1/2 left-1/2 -translate-1/2"}`}>
 					<ImagePlus size={20} aria-hidden="true" /> {busy ? "Adding photo" : movable ? "Change photo" : "Add your photo"}
 				</button>
 				<input ref={file} type="file" accept="image/*" hidden data-testid="photo" onChange={(e) => { if (e.target.files[0]) onPhoto(e.target.files[0]); e.target.value = ""; }} />
@@ -82,8 +82,8 @@ function CardStudio({ draft, onArt, onSeed, photoColors, onPhoto, busy })
 				<legend className="mb-2 text-sm font-semibold">Shape</legend>
 				<div className="flex flex-wrap gap-1.5">
 					{SHAPES.map(({ id, label, style }) => (
-						<button key={id} type="button" aria-label={label} aria-pressed={shapeId(art.shape) === id} onClick={() => onArt(() => ({ shape: id }))} className={`grid size-12 place-items-center rounded-lg transition-colors ${shapeId(art.shape) === id ? "bg-(--ink)" : "hover:bg-(--tonal)"}`}>
-							<span className={`size-8 ${shapeId(art.shape) === id ? "bg-(--surface)" : "bg-(--ink)"}`} style={style} />
+						<button key={id} type="button" aria-label={label} aria-pressed={shapeId(art.shape) === id} onClick={() => onArt(() => ({ shape: id }))} className={`press grid size-12 place-items-center rounded-2xl ${shapeId(art.shape) === id ? "bg-(--accent)" : "bg-(--surface-high)"}`}>
+							<span className={`size-8 ${shapeId(art.shape) === id ? "bg-(--on-accent)" : "bg-(--soft-ink)"}`} style={style} />
 						</button>
 					))}
 				</div>
@@ -96,12 +96,12 @@ function CardStudio({ draft, onArt, onSeed, photoColors, onPhoto, busy })
 					{
 												const chosen = draft.seed.toLowerCase() === seed.toLowerCase();
 						return (
-							<button key={seed} type="button" aria-label={`Colour ${seed}`} aria-pressed={chosen} onClick={() => onSeed(seed)} className="grid size-11 place-items-center border border-(--line)" style={{ background: theme(seed)["--card"] }}>
-								{chosen && <span className="grid size-6 place-items-center bg-(--surface)"><Check size={16} strokeWidth={3} aria-hidden="true" /></span>}
+							<button key={seed} type="button" aria-label={`Colour ${seed}`} aria-pressed={chosen} onClick={() => onSeed(seed)} className="grid size-11 place-items-center" style={{ background: theme(seed)["--art"] }}>
+								{chosen && <span className="grid size-6 place-items-center rounded-md bg-(--surface)"><Check size={16} strokeWidth={3} aria-hidden="true" /></span>}
 							</button>
 						);
 					})}
-					<label className="relative grid size-11 cursor-pointer place-items-center rounded-lg border border-(--line) bg-(--surface) focus-within:ring-2 focus-within:ring-(--accent)">
+					<label className="relative grid size-11 cursor-pointer place-items-center rounded-md bg-(--tonal) text-(--on-tonal) focus-within:ring-2 focus-within:ring-(--accent)">
 						<Pipette size={18} aria-hidden="true" />
 						<input type="color" value={draft.seed} aria-label="Pick any colour" onChange={(e) => onSeed(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
 					</label>
@@ -115,13 +115,13 @@ function CardStudio({ draft, onArt, onSeed, photoColors, onPhoto, busy })
 					{
 						const chosen = art.kind === "drawing" && art.drawing === id;
 						return (
-							<button key={id} type="button" aria-label={label} aria-pressed={chosen} onClick={() => onArt(() => ({ kind: "drawing", drawing: id }))} className={`rounded-lg p-0.5 ring-2 transition-shadow ${chosen ? "ring-(--accent)" : "ring-transparent"}`}>
-								<PosterCard still poster={{ art: { kind: "drawing", drawing: id, shape: "full" } }} className="relative size-14 rounded-lg" />
+							<button key={id} type="button" aria-label={label} aria-pressed={chosen} onClick={() => onArt(() => ({ kind: "drawing", drawing: id }))} className={`rounded-2xl p-0.5 ring-2 transition-shadow ${chosen ? "ring-(--accent)" : "ring-transparent"}`}>
+								<PosterCard still poster={{ art: { kind: "drawing", drawing: id, shape: "full" } }} className="relative size-14 rounded-xl" />
 							</button>
 						);
 					})}
 					{art.kind === "drawing" && art.photo && (
-						<button type="button" onClick={() => onArt(() => ({ kind: "photo" }))} className="press h-14 bg-(--tonal) px-4 text-sm font-semibold">Back to my photo</button>
+						<button type="button" onClick={() => onArt(() => ({ kind: "photo" }))} className="press h-14 bg-(--tonal) px-5 text-sm text-(--on-tonal) font-semibold">Back to my photo</button>
 					)}
 				</div>
 			</fieldset>
@@ -143,7 +143,7 @@ function FontPicker({ title, value, onChange })
 						aria-label={`${label} font`}
 						aria-pressed={value === id}
 						onClick={() => onChange(id)}
-						className={`min-w-0 border border-(--line) px-4 py-3 text-left transition-colors ${value === id ? "bg-(--accent) text-(--on-accent)" : "bg-(--surface) hover:bg-(--tonal)"}`}
+						className={`press min-w-0 rounded-2xl px-4 py-3 text-left ${value === id ? "bg-(--accent) text-(--on-accent)" : "bg-(--surface-high)"}`}
 					>
 						<span style={fontStyle(id)} className="block h-9 truncate text-2xl leading-9">{title.trim() || "Your title"}</span>
 						<span className="block text-sm opacity-80">{label}</span>
@@ -181,22 +181,22 @@ function HostEditor({ hosts, onChange, onError })
 			<ul className="flex flex-col gap-2">
 				{hosts.map((host, i) => (
 					<li key={host.id} className="flex items-center gap-2">
-						<label className="relative cursor-pointer rounded-xl focus-within:ring-2 focus-within:ring-(--accent)">
+						<label className="relative cursor-pointer rounded-full focus-within:ring-2 focus-within:ring-(--accent)">
 							{host.photo || host.name.trim()
 								? <Avatar host={host} className="size-13" />
-								: <span className="grid size-13 place-items-center border border-(--line)"><Camera size={20} aria-hidden="true" /></span>}
+								: <span className="grid size-13 place-items-center rounded-full bg-(--tonal) text-(--on-tonal)"><Camera size={20} aria-hidden="true" /></span>}
 							<input type="file" accept="image/*" aria-label={`Photo of person ${i + 1}`} className="absolute inset-0 size-full cursor-pointer opacity-0 file:cursor-pointer" onChange={(e) => { addPhoto(host.id, e.target.files[0]); e.target.value = ""; }} />
 						</label>
 						<div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
 							<HostInput label={`Name of person ${i + 1}`} placeholder="Name" max={LIMITS.hostName} value={host.name} onChange={(name) => change(host.id, { name })} />
 							<HostInput label={`Role of person ${i + 1}`} placeholder="Role" max={LIMITS.hostRole} value={host.role} onChange={(role) => change(host.id, { role })} />
 						</div>
-						<button type="button" aria-label={`Remove person ${i + 1}`} onClick={() => onChange((now) => now.filter(({ id }) => id !== host.id))} className="grid size-11 shrink-0 place-items-center rounded-lg transition-colors hover:bg-(--tonal)"><X size={18} /></button>
+						<button type="button" aria-label={`Remove person ${i + 1}`} onClick={() => onChange((now) => now.filter(({ id }) => id !== host.id))} className="press grid size-11 shrink-0 place-items-center"><X size={18} /></button>
 					</li>
 				))}
 			</ul>
 			{hosts.length < MAX_HOSTS && (
-				<button type="button" onClick={() => onChange((now) => [...now, { id: newId(), name: "", role: "", photo: null }])} className="press mt-3 flex h-12 items-center gap-2 border border-(--line) px-5 font-semibold hover:bg-(--tonal)">
+				<button type="button" onClick={() => onChange((now) => [...now, { id: newId(), name: "", role: "", photo: null }])} className="press mt-3 flex h-12 items-center gap-2 bg-(--tonal) px-5 font-semibold text-(--on-tonal)">
 					<UserPlus size={18} aria-hidden="true" /> Add a person
 				</button>
 			)}
@@ -313,12 +313,12 @@ function PosterEditor({ poster, isNew, club: fixedClub, onSave, onDelete, onClos
 				{!asking && <button type="submit" disabled={busy} className={`${FILLED} absolute top-4 right-18 z-10 h-12!`}><Check size={20} strokeWidth={2.5} aria-hidden="true" /> {isNew ? "Finish" : "Save"}</button>}
 				<button type="button" onClick={close} aria-label="Close editor" className={CLOSE}><X size={22} /></button>
 				<div className="flex flex-wrap items-center gap-2 border-t border-(--line) p-4 pb-[max(1rem,env(safe-area-inset-bottom))] wide:px-8">
-					{error && <p role="alert" className="w-full rounded-2xl border border-[#B3261E] bg-(--surface) px-4 py-3 font-semibold text-[#B3261E]">{error}</p>}
+					{error && <p role="alert" className="w-full rounded-2xl bg-(--error-container) px-4 py-3 font-semibold text-(--on-error-container)">{error}</p>}
 					{asking ? (
 						<>
 							<p role="alert" className="mr-auto font-semibold">{asking === "discard" ? "Leave without saving?" : "Delete this poster for good?"}</p>
 							<button type="button" autoFocus onClick={() => setAsking(null)} className={TONAL}>Keep it</button>
-							<button type="button" onClick={asking === "discard" ? onClose : () => onDelete(poster)} className={FILLED}>{asking === "discard" ? "Leave" : "Delete"}</button>
+							<button type="button" onClick={asking === "discard" ? onClose : () => onDelete(poster)} className={DANGER}>{asking === "discard" ? "Leave" : "Delete"}</button>
 						</>
 					) : (
 						<>

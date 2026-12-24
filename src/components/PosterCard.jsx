@@ -55,7 +55,7 @@ function PosterCard({ poster, still = false, className = "", children })
 		: art.photo && <div className="enter-shutter absolute inset-0"><Photo art={art} still={still} /></div>;
 
 	return (
-		<div className={`overflow-hidden bg-(--card) ${className}`}>
+		<div className={`overflow-hidden bg-(--art) ${className}`}>
 			{!picture && <EmptyPicture />}
 			{picture && full && picture}
 			{picture && !full && (

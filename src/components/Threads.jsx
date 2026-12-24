@@ -28,9 +28,9 @@ function Comment({ message, me, onReply, onError, small = false })
 				onClick={() => attempt(() => likeMessage(message.id, !liked))}
 				aria-label={`Like the comment from ${message.name}`}
 				aria-pressed={liked}
-				className="press -mr-2 flex h-12 w-10 shrink-0 flex-col items-center justify-center text-sm tabular-nums hover:bg-(--tonal)"
+				className="press -mr-2 flex h-12 w-10 shrink-0 flex-col items-center justify-center text-sm tabular-nums"
 			>
-				<Heart size={18} aria-hidden="true" className={liked ? "fill-(--card)" : ""} />
+				<Heart size={18} aria-hidden="true" className={liked ? "fill-(--accent) text-(--accent)" : ""} />
 				{message.likes.length > 0 && message.likes.length}
 			</button>
 		</div>
@@ -54,7 +54,7 @@ function Threads({ room, live })
 	return (
 		<>
 			<div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-4">
-				{live.status === "offline" && <p role="status" className="mb-4 border border-(--line) px-3 py-2 text-sm font-semibold">Can't reach the community. Trying again…</p>}
+				{live.status === "offline" && <p role="status" className="mb-4 rounded-xl bg-(--surface-high) px-3 py-2 text-sm font-semibold">Can't reach the community. Trying again…</p>}
 				{live.status === "live" && comments.length === 0 && (
 					<p className="m-auto max-w-56 text-center text-(--soft-ink)"><b className="block text-lg font-semibold text-(--ink)">No comments yet</b>Ask a question, or say you're coming.</p>
 				)}
@@ -84,7 +84,7 @@ function Threads({ room, live })
 				</ul>
 			</div>
 			<div className="shrink-0 border-t border-(--line) p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-				{error && <p role="alert" className="mb-2 text-sm font-semibold text-[#B3261E]">{error}</p>}
+				{error && <p role="alert" className="mb-2 text-sm font-semibold text-(--error)">{error}</p>}
 				<Composer
 					room={room}
 					placeholder={answering ? "Write a reply" : "Add a comment"}

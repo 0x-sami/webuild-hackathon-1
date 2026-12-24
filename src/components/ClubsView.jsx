@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarDays, Clock, MessagesSquare, UserCheck, UserPlus } from "lucide-react";
 import { isSameClub } from "../lib/clubs";
 import { eventDate } from "../lib/posters";
@@ -6,8 +6,8 @@ import { theme } from "../lib/theme";
 import ClubBanner from "./ClubBanner";
 import JoinForm from "./JoinForm";
 
-const ROW = "flex w-full items-center gap-3 rounded-none border-t border-(--line) px-4 py-3 text-left focus-visible:-outline-offset-4";
-const LINK = `press ${ROW} hover:bg-(--tonal)`;
+const ROW = "flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left focus-visible:-outline-offset-4";
+const LINK = `press ${ROW}`;
 
 // Where someone stands with a club: a member, waiting for an answer, or free to ask.
 function Membership({ status, onJoin })
@@ -23,10 +23,12 @@ function Membership({ status, onJoin })
 	);
 }
 
-// Every club, with its events, its communities and a way to join.
-function ClubsView({ user, clubs, posters, requests, onDetails, onCommunity })
+// Every club, with its events, its communities and a way to join. `focus` is { club } to scroll to.
+function ClubsView({ focus, user, clubs, posters, requests, onDetails, onCommunity })
 {
 	const [joining, setJoining] = useState(null);
+	const target = useRef(null);
+	useEffect(() => { if (focus) target.current?.scrollIntoView({ block: "center" }); }, [focus]);
 	const groups = [...Map.groupBy(clubs, ({ club }) => club.toLowerCase()).values()];
 
 	return (
@@ -40,9 +42,9 @@ function ClubsView({ user, clubs, posters, requests, onDetails, onCommunity })
 					const events = posters.filter((poster) => isSameClub(poster.club.name, first.club));
 					const request = requests.find(({ club }) => club === first.club);
 					return (
-						<li key={first.room} style={theme(first.seed)} className="flex flex-col overflow-hidden rounded-2xl border border-(--line) bg-(--surface) text-(--ink)">
+						<li key={first.room} ref={first.club === focus?.club ? target : undefined} style={theme(first.seed)} className="flex flex-col rounded-3xl bg-(--surface-high) p-2 text-(--ink)">
 							<ClubBanner key={first.banner} club={first.club} banner={first.banner} logo={first.logo} />
-							<h3 className="display flex-1 px-4 py-3 text-2xl">{first.club}</h3>
+							<h3 className="display flex-1 px-3 py-3 text-2xl">{first.club}</h3>
 							{events.map((poster) => (
 								<button key={poster.id} type="button" onClick={() => onDetails(poster)} className={LINK}>
 									<CalendarDays size={20} className="shrink-0" aria-hidden="true" />

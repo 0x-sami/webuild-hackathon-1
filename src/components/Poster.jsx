@@ -5,10 +5,13 @@ import { HostStrip } from "./Hosts";
 import NoticeTitle from "./NoticeTitle";
 import PosterCard from "./PosterCard";
 
-export const FILLED = "press flex h-14 items-center justify-center gap-2 bg-(--ink) px-4 wide:px-6 font-semibold whitespace-nowrap text-(--surface) hover:bg-(--ink)/85";
-export const TONAL = "press flex h-14 items-center justify-center gap-2 border border-(--line) bg-(--surface) px-4 wide:px-5 font-semibold whitespace-nowrap text-(--ink) hover:bg-(--tonal)";
+const BUTTON = "press flex h-14 items-center justify-center gap-2 px-5 wide:px-6 font-semibold whitespace-nowrap";
+export const FILLED = `${BUTTON} bg-(--accent) text-(--on-accent)`;
+export const TONAL = `${BUTTON} bg-(--tonal) text-(--on-tonal)`;
+// For what cannot be taken back.
+export const DANGER = `${BUTTON} bg-(--error) text-(--on-error)`;
 export const LABEL = "block text-sm text-(--soft-ink)";
-export const FACE = "flex h-full flex-col overflow-hidden rounded-[20px] bg-(--surface) text-(--ink) select-none";
+export const FACE = "flex h-full flex-col overflow-hidden rounded-2xl bg-(--surface) text-(--ink) select-none";
 
 // One card of the deck. All of it opens the details; the last row is the button that says so.
 function Poster({ poster, canEdit, onDetails, onEdit })
@@ -18,11 +21,11 @@ function Poster({ poster, canEdit, onDetails, onEdit })
 		<article
 			style={theme(poster.seed)}
 			onClick={(e) => { if (!e.target.closest("button")) onDetails(); }}
-			className={`${FACE} cursor-grab border border-(--line) active:cursor-grabbing short:flex-row`}
+			className={`${FACE} cursor-grab shadow-lg shadow-black/10 active:cursor-grabbing short:flex-row`}
 		>
 			<PosterCard poster={poster} className="relative min-h-0 flex-1">
 				{canEdit && (
-					<button type="button" onClick={onEdit} className="press absolute top-4 right-4 z-10 flex h-11 items-center gap-2 border border-(--line) bg-(--surface) px-4 text-sm font-semibold hover:bg-(--tonal)">
+					<button type="button" onClick={onEdit} className="press absolute top-4 right-4 z-10 flex h-11 items-center gap-2 bg-(--tonal) px-4 text-sm font-semibold text-(--on-tonal)">
 						<Pencil size={16} aria-hidden="true" /> Edit
 					</button>
 				)}

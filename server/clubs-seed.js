@@ -1,12 +1,12 @@
 // What a new server starts with. After the first change by an admin, `clubs.json` in the data folder is
 // used instead. Banners and photos without a folder are files in public/.
 const CLUBS = [
+  ["webuild", "Deployment Hub", "WeBuild", "#6C6BD0"],
   ["cataleet", "Gaming Lounge", "Cataleet", "#D4709B"],
-  ["wedesign", "Frontend", "WeDesign", "#E8825A"],
   ["akasec", "Heckers", "Akasec", "#4FA47A"],
   ["cp-z3r0", "Leets", "CP-Z3R0", "#4F9BC4"],
   ["1337rc", "Terminators", "1337RC", "#C99A2E"],
-  ["webuild", "Deployment Hub", "WeBuild", "#6C6BD0"],
+  ["wedesign", "Frontend", "WeDesign", "#E8825A"],
 ];
 
 // Every club has its own admin login. To add a club, add a line above; `clubs.json` needs its community too.
