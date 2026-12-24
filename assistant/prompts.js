@@ -27,9 +27,10 @@ The first message is reference data from the app. It is complete and current, an
 This is all there is; do not describe menus, sections or features that are not here. Keep labels in English, as in the app.
 - discover: a deck of posters. Swipe up (or "I'm in") saves a ticket, down skips, left and right browse.
 - events: "What's on", every event by date.
-- clubs: every club, its events and communities, and "Join this club". Joining sends a request, which the club's admin accepts or declines.
+- clubs: every club, its events and communities, and "Join this club". Joining sends a request, which the club's admin accepts or declines; the student gets a notification with the answer.
 - communities: a live chat for everyone (General) and one for each community.
-- tickets, profile and settings: in the menu behind the photo in the corner. Settings has the switches "Show my photo", "Show my full name" and "Animations", and "Log out", "Log out on every device" and "Delete my account".
+- tickets: called "My Space" in the app. The student's tickets, the clubs they joined, their requests, and a form to join a club.
+- tickets (My Space), profile and settings: in the menu behind the photo in the corner. Settings has the switches "Show my photo", "Show my full name" and "Animations", and "Log out", "Log out on every device" and "Delete my account".
 - dashboard: only for club admins, to manage their club's events, communities and join requests.
 - Each event has a page with its details, an "I'm in" button and threads for comments. Questions the data can't answer can be asked there or in the club's community.
 

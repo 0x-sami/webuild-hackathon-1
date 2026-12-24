@@ -15,7 +15,7 @@ Admins add events from their **Dashboard**: upload a photo, drag and zoom it int
 
 ## Logging in
 
-Everyone logs in with their 42 account; the server refuses the community and Lea to anyone who has not. `server/auth.js` sends people to 42, then keeps their login, name, photo and campus, and drops 42's token. Photos go through `server/photos.js`, because 42 only gives them to requests with a token. Changes on intra show up at the next login. The photo in the corner opens a menu with Settings, Tickets, Profile and Log out. **Settings** has what others may see, animations, logging out, and deleting the account with everything it wrote.
+Everyone logs in with their 42 account; the server refuses the community and Lea to anyone who has not. `server/auth.js` sends people to 42, then keeps their login, name, photo and campus, and drops 42's token. Photos go through `server/photos.js`, because 42 only gives them to requests with a token. Changes on intra show up at the next login. The photo in the corner opens a menu with My Space, Settings, Profile and Log out. **My Space** has your tickets, the clubs you joined, your requests and the form to join a club. **Settings** has what others may see, animations, logging out, and deleting the account with everything it wrote.
 
 1. Create an application on [intra](https://profile.intra.42.fr/oauth/applications/new). Its redirect URI must be exactly `http://localhost:5173/api/auth/callback/42` for local work. Add the deployed address on another line, such as `https://wittro.com/api/auth/callback/42`.
 2. Put its UID and secret in `.env` as `FORTYTWO_UID` and `FORTYTWO_SECRET` (`UID` and `SECRET` also work locally). 42 secrets expire, so expect to replace it from time to time.
@@ -26,7 +26,7 @@ Any 42 account from any campus can log in.
 
 Each club has its own admin account. **Admin login** on the login screen asks for the club and a password, and works without 42. Every club starts with the password in `server/auth.js`, which anyone who can read this repository knows, so **give each club its own on a live site** with variables such as `ADMIN_PASSWORD_AKASEC` or `ADMIN_PASSWORD_CP_Z3R0`. `ADMIN_PASSWORD` is for the clubs without one.
 
-Admins land on a dashboard where they add and change their club's events and communities, and accept or decline requests to join it. Members send those with a form under **Clubs**. The server refuses changes to another club. The clubs are listed in `server/clubs-seed.js`.
+Admins land on a dashboard where they add and change their club's events and communities, and accept or decline requests to join it. Students send those with a form in **My Space** or under **Clubs**. The answer reaches them as a notification, within 15 seconds if ClubHub is open and otherwise at their next visit, and a red dot stays on their photo until they open My Space. The server refuses changes to another club. The clubs are listed in `server/clubs-seed.js`.
 
 ## Communities
 
@@ -99,7 +99,7 @@ Widgets appear below the answer. They only say what to show, by id; the app fill
 | --- | --- |
 | `{ "type": "event", "id": "..." }` | The event's card, which opens its details |
 | `{ "type": "club", "id": "..." }` | The club's card, which opens it under Clubs |
-| `{ "type": "button", "destination": "...", "label": "...", "id": "..." }` | A button to a screen: `discover`, `events`, `clubs`, `communities`, `tickets`, `profile`, `settings`, `dashboard` (admins only), or, with an `id`, one `event`, `club` or `community` |
+| `{ "type": "button", "destination": "...", "label": "...", "id": "..." }` | A button to a screen: `discover`, `events`, `clubs`, `communities`, `tickets` (My Space), `profile`, `settings`, `dashboard` (admins only), or, with an `id`, one `event`, `club` or `community` |
 
 To add a widget, define it in `assistant/response.js`, describe it in `assistant/prompts.js`, and add its component to `RENDERERS` in `src/components/ChatWidget.jsx`. A new destination also needs a place in `go` in `src/App.jsx`. Lea cannot join clubs or take tickets herself; she only leads people to the right place.
 

@@ -83,5 +83,6 @@ export const removeEvent = (id) => post("/poster-remove", { id });
 export const saveClub = async (club) => post("/club", { ...club, banner: await uploaded(club.banner) });
 export const askToJoin = (form) => post("/join", form);
 export const decide = (id, status) => post("/decide", { id, status });
+export const markSeen = (ids) => post("/seen", { ids });
 
 export const isSameClub = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();

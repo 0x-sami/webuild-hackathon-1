@@ -29,7 +29,7 @@ function Request({ request, onDecide })
 	const { id, name, login, why, experience, status, at } = request;
 	return (
 		<li className="border-t border-(--line) p-4 first:border-t-0">
-			<p className="leading-snug"><b className="font-semibold">{name}</b>{login && <span className="text-(--soft-ink)"> {login}</span>} wants to join <span className="text-sm text-(--soft-ink)">{ago(at)}</span></p>
+			<p className="leading-snug"><b className="font-semibold">{name}</b>{login && login !== name && <span className="text-(--soft-ink)"> {login}</span>} wants to join <span className="text-sm text-(--soft-ink)">{ago(at)}</span></p>
 			<p className="mt-2 leading-snug whitespace-pre-line wrap-anywhere">{why}</p>
 			{experience && <p className="mt-2 text-sm leading-snug whitespace-pre-line text-(--soft-ink) wrap-anywhere"><b className="font-semibold">Done before:</b> {experience}</p>}
 			<div className="mt-3 flex flex-wrap items-center gap-2">

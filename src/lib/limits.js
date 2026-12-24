@@ -10,7 +10,6 @@ export const LIMITS = {
 	hostName: 30,
 	hostRole: 24,
 	message: 500,
-	fullName: 60,
 	why: 500,
 	experience: 300,
 };

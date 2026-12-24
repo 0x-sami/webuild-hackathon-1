@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { CalendarDays, LayoutDashboard, Layers, MessagesSquare, Users } from "lucide-react";
 import { sendAssistantMessage } from "./assistantApi";
@@ -10,15 +10,15 @@ import DynamicIsland from "./components/DynamicIsland";
 import EventsView from "./components/EventsView";
 import FloatingNav from "./components/FloatingNav";
 import LoginScreen from "./components/LoginScreen";
+import MySpaceView from "./components/MySpaceView";
 import PosterDeck from "./components/PosterDeck";
 import PosterEditor from "./components/PosterEditor";
 import ProfileMenu from "./components/ProfileMenu";
 import ProfileView from "./components/ProfileView";
 import SettingsView from "./components/SettingsView";
-import TicketsView from "./components/TicketsView";
 import ViewPanel from "./components/ViewPanel";
 import { loadAccount, logOut, useAccount } from "./lib/account";
-import { clubsNow, GENERAL, refreshClubs, removeEvent, saveEvent, useClubs } from "./lib/clubs";
+import { clubsNow, GENERAL, markSeen, refreshClubs, removeEvent, saveEvent, useClubs } from "./lib/clubs";
 import { leaContext } from "./lib/lea";
 import { reducedMotion } from "./lib/motion";
 import { blankPoster, loadPosters, ordered, removePosters, savePoster, usePosters } from "./lib/posters";
@@ -27,6 +27,7 @@ import { DEFAULT_SEED, theme } from "./lib/theme";
 // Followed by the user's id, so people sharing a browser keep their own tickets.
 const STORAGE_KEY = "clubhub.tickets";
 const NOTICE_MS = 6500;
+const ANSWER_CHECK_MS = 15_000;
 
 loadAccount();
 loadPosters();
@@ -63,7 +64,7 @@ function ClubHub({ user })
 	const [currentId, setCurrentId] = useState(null);
 	const [detailsId, setDetailsId] = useState(null);
 	const [editing, setEditing] = useState(null);
-	// Either { posterId, saved } or { text }.
+	// Either { posterId, saved } or { text, view }, where `view` is a screen to offer.
 	const [notice, setNotice] = useState(null);
 
 	const queue = useMemo(() => posters.filter(({ id }) => !joined.includes(id) && !passed.includes(id)), [posters, joined, passed]);
@@ -72,7 +73,11 @@ function ClubHub({ user })
 	const colors = theme(current?.seed ?? DEFAULT_SEED);
 	const details = posters.find(({ id }) => id === detailsId) ?? null;
 	const handled = posters.find(({ id }) => id === notice?.posterId);
-	const tickets = posters.filter(({ id }) => joined.includes(id)).length;
+	// Answers to this person's own requests that they have not seen yet. As text, so it only changes with them.
+	const news = user.admin ? [] : requests.filter(({ seen }) => seen === false);
+	const newsKey = news.map(({ id, status }) => `${id} ${status}`).join();
+	const waiting = !user.admin && requests.some(({ status }) => status === "pending");
+	const announced = useRef("");
 
 	useEffect(() =>
 	{
@@ -135,6 +140,31 @@ function ClubHub({ user })
 
 	useEffect(() => { document.querySelector("meta[name=theme-color]").content = colors["--bg"]; }, [colors]);
 
+	// Someone waiting for a club hears about it without reloading.
+	useEffect(() =>
+	{
+		if (!waiting) return;
+		const timer = setInterval(() => { if (document.visibilityState === "visible") refreshClubs(); }, ANSWER_CHECK_MS);
+		return () => clearInterval(timer);
+	}, [waiting]);
+
+	useEffect(() =>
+	{
+		if (!newsKey || announced.current === newsKey) return;
+		announced.current = newsKey;
+		const [{ club, status }] = news;
+		setNotice({
+			view: "space",
+			text: news.length > 1 ? `${news.length} clubs answered you` : status === "accepted" ? `${club} accepted you` : `${club} didn't accept you`,
+		});
+	}, [newsKey]);
+
+	// My Space shows every answer, so opening it is having seen them. If this fails they stay news.
+	useEffect(() =>
+	{
+		if (view === "space" && newsKey) markSeen(news.map(({ id }) => id)).catch(() => {});
+	}, [view, newsKey]);
+
 	const closeDetails = useCallback(() => setDetailsId(null), []);
 	const openDetails = ({ id }) => setDetailsId(id);
 
@@ -159,7 +189,7 @@ function ClubHub({ user })
 	const go = (destination, id) =>
 	{
 		if (destination === "event") return setDetailsId(id);
-		select({ discover: "posters", club: "clubs", communities: "community" }[destination] ?? destination);
+		select({ discover: "posters", club: "clubs", communities: "community", tickets: "space" }[destination] ?? destination);
 		if (destination === "club") setClubFocus({ club: id });
 		if (destination === "community") setRoom(id);
 	};
@@ -220,7 +250,7 @@ function ClubHub({ user })
 						canEdit={canEdit}
 						onEdit={edit}
 						onCreate={user.admin ? create : undefined}
-						onRestart={() => { setPassed([]); if (passed.length === 0) setView("tickets"); }}
+						onRestart={() => { setPassed([]); if (passed.length === 0) setView("space"); }}
 					/>
 				</div>
 			)}
@@ -239,8 +269,8 @@ function ClubHub({ user })
 			<ViewPanel open={view === "community"} label="Communities">
 				<CommunityView clubs={clubs} room={room} onOpen={setRoom} />
 			</ViewPanel>
-			<ViewPanel open={view === "tickets"} label="Tickets">
-				<TicketsView posters={posters} joined={joined} onDetails={openDetails} />
+			<ViewPanel open={view === "space"} label="My Space">
+				<MySpaceView user={user} clubs={clubs} posters={posters} joined={joined} requests={requests} onDetails={openDetails} onCommunity={(id) => { setRoom(id); setView("community"); }} />
 			</ViewPanel>
 			<ViewPanel open={view === "profile"} label="Profile">
 				<ProfileView user={user} posters={posters} onDetails={openDetails} />
@@ -252,7 +282,7 @@ function ClubHub({ user })
 			<ProfileMenu
 				user={user}
 				active={view}
-				tickets={tickets}
+				news={news.length}
 				onSelect={select}
 				onLogOut={() => logOut().catch((problem) => setNotice({ text: problem.message }))}
 			/>
@@ -261,7 +291,7 @@ function ClubHub({ user })
 				<FloatingNav sections={sections} active={view} onSelect={select} />
 			</div>
 
-			<DynamicIsland onSend={askLea} app={{ clubs, posters, joined, onGo: go }} notice={notice} poster={handled} onOpen={() => openDetails(handled)} onUndo={undo} />
+			<DynamicIsland onSend={askLea} app={{ clubs, posters, joined, onGo: go }} notice={notice} poster={handled} onOpen={() => openDetails(handled)} onUndo={undo} onView={select} />
 
 			<ClubDetails
 				poster={details}

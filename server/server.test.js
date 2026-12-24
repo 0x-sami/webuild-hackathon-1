@@ -399,6 +399,8 @@ test("people ask to join a club once, and admins decide", async (t) => {
   assert.equal((await sam.post("/api/clubs/join", { ...form, club: "Nope" })).status, 404);
   const { body } = await sam.post("/api/clubs/join", form);
   assert.equal(body.requests[0].status, "pending");
+  // Whatever name the browser sends, the request carries the 42 login.
+  assert.equal(body.requests[0].name, "samriver");
   assert.equal((await sam.post("/api/clubs/join", form)).status, 409);
   assert.deepEqual((await (await lina.go("/api/clubs")).json()).requests, []);
 
@@ -411,6 +413,35 @@ test("people ask to join a club once, and admins decide", async (t) => {
   assert.equal((await sam.post("/api/clubs/join", form)).status, 200);
   await sam.post("/api/auth/delete");
   assert.deepEqual((await (await admin.go("/api/clubs")).json()).requests, []);
+});
+
+test("an answer stays news until the person who asked has seen it", async (t) => {
+  const { browser } = await start(t);
+  const [admin, sam, lina] = [browser(), browser(), browser()];
+  await sam.login("samriver");
+  await lina.login("lcosta");
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  const mine = async () => (await (await sam.go("/api/clubs")).json()).requests[0];
+  const { body } = await sam.post("/api/clubs/join", { club: "Akasec", name: "Sam River", why: "I like puzzles" });
+  const { id } = body.requests[0];
+  const decide = (status) => admin.post("/api/clubs/decide", { id, status });
+  assert.equal((await mine()).seen, undefined);
+
+  await decide("accepted");
+  assert.equal((await mine()).seen, false);
+  await lina.post("/api/clubs/seen", { ids: [id] });
+  await admin.post("/api/clubs/seen", { ids: [id] });
+  assert.equal((await mine()).seen, false);
+  assert.equal((await sam.post("/api/clubs/seen", {})).status, 400);
+  assert.equal((await sam.post("/api/clubs/seen", { ids: [id] })).body.requests[0].seen, true);
+
+  // The same answer again is not news, but a different one is.
+  await decide("accepted");
+  assert.equal((await mine()).seen, true);
+  await decide("pending");
+  assert.equal((await mine()).seen, undefined);
+  await decide("declined");
+  assert.equal((await mine()).seen, false);
 });
 
 test("an admin cannot touch another club", async (t) => {

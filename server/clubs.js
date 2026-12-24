@@ -137,12 +137,24 @@ export function createClubs({ folder, auth }) {
       if (!request) throw fail(404, "not_found");
       checkOwn(request.club, user);
       if (!["pending", "accepted", "declined"].includes(status)) throw fail(400, "invalid_status");
+      if (request.status === status) return;
       request.status = status;
+      // An answer is news to the person who asked, until they have seen it.
+      if (status === "pending") delete request.seen;
+      else request.seen = false;
     },
   };
 
   const forEveryone = {
-    join({ club, name, why, experience }, user) {
+    // Marks answers as read. Only the ones listed, so one that arrives meanwhile is still news.
+    seen({ ids }, user) {
+      if (!Array.isArray(ids)) throw fail(400, "invalid_request");
+      for (const request of data.requests) {
+        if (request.user === user.id && request.seen === false && ids.includes(request.id)) request.seen = true;
+      }
+    },
+
+    join({ club, why, experience }, user) {
       if (user.admin) throw fail(403, "forbidden");
       if (!data.clubs.some((other) => other.club === club)) throw fail(404, "not_found");
       const old = data.requests.find((request) => request.user === user.id && request.club === club);
@@ -151,7 +163,8 @@ export function createClubs({ folder, auth }) {
         id: randomUUID(),
         club,
         user: user.id,
-        name: text(name, 60, true),
+        // From the login, never from the browser.
+        name: user.login,
         why: text(why, 500, true),
         experience: text(experience, 300),
         status: "pending",
