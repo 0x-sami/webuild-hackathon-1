@@ -14,13 +14,13 @@ export const ERRORS = {
 	forbidden: "Only admins can do that.",
 	not_your_club: "That belongs to another club.",
 	invalid_text: "Some of the text is missing or too long.",
-	invalid_host: "Someone you added is no longer on SPARK. Remove them and try again.",
+	invalid_host: "Someone you added is no longer on Spark. Remove them and try again.",
 	invalid_date: "That date isn't valid.",
 	request_too_large: "That picture is too big.",
 };
 
 // The chat for everyone, shown above the clubs' own communities.
-export const GENERAL = { room: "global", name: "General", about: "Everyone on SPARK, about anything.", seed: "#8A8A80" };
+export const GENERAL = { room: "global", name: "General", about: "Everyone on Spark, about anything.", seed: "#8A8A80" };
 
 // The clubs' communities, events, members and achievements, and requests to join: those for their club for admins, otherwise your own.
 // `ideas` are everyone's approved ideas for new clubs, and all of your own.
@@ -48,7 +48,7 @@ async function ask(path, options)
 		response = await fetch(`${API}${path}`, options);
 		result = await response.json();
 	}
-	catch { throw new Error("Couldn't reach SPARK. Check your connection and try again."); }
+	catch { throw new Error("Couldn't reach Spark. Check your connection and try again."); }
 	if (response.status === 401) signedOut();
 	if (!response.ok) throw new Error(ERRORS[result.error] ?? "That didn't work. Try again.");
 	return result;

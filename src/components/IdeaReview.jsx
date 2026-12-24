@@ -6,14 +6,15 @@ import { loadIdeas, reviewIdea } from "../lib/sparklers";
 import ClubBanner from "./ClubBanner";
 import { IdeaAnswers } from "./IdeaDetails";
 import PersonAvatar from "./PersonAvatar";
-import { FILLED, TONAL } from "./Poster";
+import { DANGER, FILLED, TONAL } from "./Poster";
 
 const REFRESH_MS = 20_000;
-const GROUPS = [["pending", "Waiting for you", "Nothing is waiting."], ["approved", "Approved", null], ["declined", "Disapproved", null]];
+const GROUPS = [["pending", "Waiting for you", "Nothing is waiting."], ["approved", "Approved", null]];
 
 function Idea({ idea, onReview })
 {
 	const { id, name, logo, banner, author, at, status } = idea;
+	const [asking, setAsking] = useState(false);
 	return (
 		<li className="rounded-3xl bg-(--surface-high) p-2">
 			<ClubBanner key={banner} club={name} banner={banner} />
@@ -24,16 +25,24 @@ function Idea({ idea, onReview })
 				</div>
 				<p className="mt-3 flex items-center gap-3 text-sm"><PersonAvatar person={author} className="size-9 text-xs" /><span><b className="font-semibold">{author.name}</b> <span className="text-(--soft-ink)">{ago(at)}</span></span></p>
 				<IdeaAnswers idea={idea} />
-				<div className="mt-6 flex flex-wrap gap-2">
+				{asking ? (
+					<div className="mt-6">
+						<p role="alert" className="font-semibold wrap-anywhere">Disapprove {name}? This removes it for good{status === "approved" && ", with its votes"}.</p>
+						<div className="mt-3 flex flex-wrap gap-2">
+							<button type="button" autoFocus onClick={() => setAsking(false)} className={`${TONAL} flex-1 sm:flex-none`}>Cancel</button>
+							<button type="button" onClick={() => onReview(id, "declined")} className={`${DANGER} flex-1 sm:flex-none`}>Disapprove</button>
+						</div>
+					</div>
+				) : <div className="mt-6 flex flex-wrap gap-2">
 					{status !== "approved" && <button type="button" onClick={() => onReview(id, "approved")} aria-label={`Approve ${name}`} className={`${FILLED} flex-1 sm:flex-none`}><Check size={20} aria-hidden="true" /> Approve</button>}
-					{status !== "declined" && <button type="button" onClick={() => onReview(id, "declined")} aria-label={`Disapprove ${name}`} className={`${TONAL} flex-1 sm:flex-none`}><X size={20} aria-hidden="true" /> Disapprove</button>}
-				</div>
+					<button type="button" onClick={() => setAsking(true)} aria-label={`Disapprove ${name}`} className={`${TONAL} flex-1 sm:flex-none`}><X size={20} aria-hidden="true" /> Disapprove</button>
+				</div>}
 			</div>
 		</li>
 	);
 }
 
-// Every club idea, first the ones nobody decided on yet. A decision can be changed later.
+// Every club idea, first the ones nobody decided on yet. Approved ones can still be taken down.
 function IdeaReview()
 {
 	const [ideas, setIdeas] = useState(null);

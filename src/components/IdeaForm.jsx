@@ -61,7 +61,7 @@ function IdeaForm({ onSent, onClose })
 				</div>
 				{problem && <p role="alert" className="mt-3 font-semibold text-(--error)">{problem}</p>}
 			</fieldset>
-			<p className="text-sm text-(--soft-ink)">The Sparklers check your idea first. Once they approve it, everyone on SPARK can see it with your username, vote on it and comment.</p>
+			<p className="text-sm text-(--soft-ink)">The Sparklers check your idea first. Once they approve it, everyone on Spark can see it with your username, vote on it and comment.</p>
 		</FormSheet>
 	);
 }

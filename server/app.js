@@ -8,7 +8,7 @@ import { rateLimit, sendError } from "./http.js";
 const CHAT_PATH = "/api/v1/chat";
 const LOCAL_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173";
 
-// Everything SPARK does on the server: the logins, the clubs, the community and Lea. `handle` works as
+// Everything Spark does on the server: the logins, the clubs, the community and Lea. `handle` works as
 // middleware, so `npm run dev` and `npm start` run exactly the same thing.
 export function createApp({ env }) {
   const data = resolve(env.CLUBHUB_DATA || env.RAILWAY_VOLUME_MOUNT_PATH || "data");

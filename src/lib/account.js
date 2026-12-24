@@ -39,7 +39,7 @@ async function post(path, body = {})
 {
 	let response;
 	try { response = await fetch(`/api/auth/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
-	catch { throw new Error("Couldn't reach SPARK. Check your connection and try again."); }
+	catch { throw new Error("Couldn't reach Spark. Check your connection and try again."); }
 	if (response.status === 401) signedOut();
 	if (!response.ok) throw new Error("That didn't work. Try again.");
 	return response.json();
@@ -64,7 +64,7 @@ export const changeSettings = async (settings) => update({ user: await post("set
 // Someone as a person behind an event. `role` is only there for admins who set one.
 export const asHost = ({ author, name, photo, role = "" }) => ({ id: newId(), user: author, name, role, photo: photo?.slice(1) ?? null });
 
-// People on SPARK whose username contains `query`, for admins and Sparklers.
+// People on Spark whose username contains `query`, for admins and Sparklers.
 export async function findPeople(query, signal)
 {
 	const response = await fetch(`/api/auth/people?${new URLSearchParams({ q: query })}`, { signal });

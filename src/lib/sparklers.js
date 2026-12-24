@@ -18,7 +18,7 @@ async function ask(path, body)
 		response = await fetch(`/api/${path}`, body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 		result = await response.json();
 	}
-	catch { throw new Error("Couldn't reach SPARK. Check your connection and try again."); }
+	catch { throw new Error("Couldn't reach Spark. Check your connection and try again."); }
 	if (response.status === 401) signedOut();
 	if (!response.ok) throw new Error(ERRORS[result.error] ?? "That didn't work. Try again.");
 	return result;
@@ -34,7 +34,7 @@ export const deleteEvent = (id) => ask("clubs/poster-remove", { id });
 export const addMember = (club, user) => ask("clubs/member-add", { club, user });
 export const removeMember = (club, user) => ask("clubs/member-remove", { club, user });
 export const setRole = (club, user, role) => ask("clubs/member-role", { club, user, role });
-// Everyone who has logged in with 42.
+// Everyone who has logged in, with the shared logins last.
 export const loadUsers = async () => (await ask("auth/users")).users;
 export const loadBans = async () => (await ask("auth/bans")).bans;
 export const ban = async (login) => (await ask("auth/ban", { login })).bans;

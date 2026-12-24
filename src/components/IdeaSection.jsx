@@ -28,17 +28,17 @@ function IdeaSection({ ideas, heading })
 				<ul aria-label="Your ideas" className="mb-4 grid gap-1">
 					{ideas.map(({ id, name, logo, score, status }) => (
 						<li key={id} className="flex items-center gap-3 rounded-xl bg-(--surface-high) pr-2">
-							<button type="button" onClick={() => setOpenId(id)} aria-label={`Open ${name}`} className="press flex min-h-15 min-w-0 flex-1 items-center gap-3 rounded-xl pr-3 pl-4 text-left focus-visible:-outline-offset-4">
+							<button type="button" disabled={status === "declined"} onClick={() => setOpenId(id)} aria-label={`Open ${name}`} className="press flex min-h-15 min-w-0 flex-1 items-center gap-3 rounded-xl pr-3 pl-4 text-left focus-visible:-outline-offset-4">
 								{logo ? <img src={photoUrl(logo)} alt="" className="size-9 shrink-0 rounded-md object-cover" /> : <Lightbulb size={20} className="shrink-0" aria-hidden="true" />}
 								<span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
 								<span className="text-sm text-(--soft-ink)">{status === "approved" ? `${score} ${Math.abs(score) === 1 ? "vote" : "votes"}` : IDEA_STATUS[status]}</span>
 							</button>
-							<button type="button" onClick={() => remove(id)} aria-label={`Withdraw ${name}`} className="press grid size-11 shrink-0 place-items-center"><X size={18} aria-hidden="true" /></button>
+							<button type="button" onClick={() => remove(id)} aria-label={`${status === "declined" ? "Dismiss" : "Withdraw"} ${name}`} className="press grid size-11 shrink-0 place-items-center"><X size={18} aria-hidden="true" /></button>
 						</li>
 					))}
 				</ul>
 			)}
-			{ideas.length >= MAX_IDEAS ? <p className="text-(--soft-ink)">You have {MAX_IDEAS} ideas in, which is the most there can be. Withdraw one to submit another.</p>
+			{ideas.filter(({ status }) => status !== "declined").length >= MAX_IDEAS ? <p className="text-(--soft-ink)">You have {MAX_IDEAS} ideas in, which is the most there can be. Withdraw one to submit another.</p>
 				: <button type="button" onClick={() => { setSent(null); setWriting(true); }} className={`${FILLED} w-full sm:w-auto`}><Lightbulb size={20} aria-hidden="true" /> Submit club idea</button>}
 			<IdeaDetails idea={ideas.find(({ id }) => id === openId) ?? null} onClose={() => setOpenId(null)} />
 			{writing && <IdeaForm onSent={setSent} onClose={() => setWriting(false)} />}

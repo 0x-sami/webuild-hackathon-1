@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { reducedMotion } from "../lib/motion";
+import PullToRefresh from "./PullToRefresh";
 
 // A full-screen section that slides up over the posters. Turning back halfway is fine: it simply
 // continues from wherever it is.
@@ -32,6 +33,7 @@ function ViewPanel({ open, label, children })
 	if (!mounted) return null;
 	return (
 		<section ref={panel} aria-label={label} inert={!open} className="absolute inset-0 z-20 overflow-y-auto overscroll-contain bg-(--bg) text-(--ink)">
+			<PullToRefresh scroller={panel} />
 			{children}
 		</section>
 	);

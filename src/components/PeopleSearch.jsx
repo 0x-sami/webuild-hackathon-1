@@ -75,7 +75,7 @@ function PeopleSearch({ label, taken, onPick, onUnknown })
 				</ul>
 			)}
 			<p role="status" className="mt-2 px-1 text-sm text-(--soft-ink) empty:hidden">
-				{answered && people.length === 0 && (found.error ?? (found.people.length > 0 ? "They're already on the list." : `Nobody called "${wanted}" has logged in to SPARK yet.`))}
+				{answered && people.length === 0 && (found.error ?? (found.people.length > 0 ? "They're already on the list." : `Nobody called "${wanted}" has logged in to Spark yet.`))}
 			</p>
 			{onUnknown && answered && !found.error && found.people.length === 0 && (
 				<button type="button" onClick={() => { onUnknown(wanted); setQuery(""); }} className="press h-11 px-3 text-sm font-semibold text-(--accent)">Use "{wanted}" anyway</button>

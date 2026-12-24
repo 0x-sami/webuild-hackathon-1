@@ -5,7 +5,10 @@ import { INPUT } from "./Field";
 import PersonAvatar from "./PersonAvatar";
 import { DANGER, TONAL } from "./Poster";
 
-// Everyone who has logged in with 42, with the clubs they are in.
+const REFRESH_MS = 20_000;
+const SHARED = { admin: "Club admin, a shared login", sparklers: "Shared login for all Sparklers" };
+
+// Everyone who has logged in, with the clubs they are in. The shared logins are not people, so they can't be banned.
 function UsersView()
 {
 	const [users, setUsers] = useState(null);
@@ -18,7 +21,16 @@ function UsersView()
 
 	useEffect(() =>
 	{
-		Promise.all([loadUsers(), loadClubs()]).then(([everyone, clubs]) => { setUsers(everyone); setMembers(clubs.members); }, fail);
+		const load = () => Promise.all([loadUsers(), loadClubs()]).then(([everyone, clubs]) =>
+		{
+			setUsers(everyone);
+			setMembers(clubs.members);
+			setError(null);
+		}, fail);
+		load();
+		// People can log in for the first time while this is open.
+		const timer = setInterval(load, REFRESH_MS);
+		return () => clearInterval(timer);
 	}, []);
 
 	const wanted = query.trim().toLowerCase();
@@ -29,7 +41,7 @@ function UsersView()
 	return (
 		<>
 			<h2 className="display text-4xl wide:text-6xl">Users{users && ` (${users.length})`}</h2>
-			<p className="mt-3 max-w-lg text-lg">Everyone who has logged in to SPARK with 42.</p>
+			<p className="mt-3 max-w-lg text-lg">Everyone who has logged in to Spark at least once.</p>
 			{error && <p role="alert" className="mt-4 font-semibold text-(--error)">{error}</p>}
 			<div className="max-w-2xl">
 				<div className="relative mt-8">
@@ -44,15 +56,15 @@ function UsersView()
 								<PersonAvatar person={user} />
 								<span className="min-w-0 flex-1 leading-snug">
 									<span className="block truncate"><b className="font-semibold">{user.name}</b>{user.fullName && ` ${user.fullName}`}</span>
-									<span className="block text-sm text-(--soft-ink)">{clubsOf(user.author) || "No clubs"}</span>
+									<span className="block text-sm text-(--soft-ink)">{SHARED[user.shared] ?? (clubsOf(user.author) || "No clubs")}</span>
 								</span>
-								{user.banned ? <span className="px-3 text-sm font-semibold text-(--error)">Banned</span>
+								{!user.shared && (user.banned ? <span className="px-3 text-sm font-semibold text-(--error)">Banned</span>
 									: asking === user.name ? (
 										<span className="flex gap-2">
 											<button type="button" autoFocus onClick={() => setAsking(null)} className={`${TONAL} h-11! text-sm`}>Cancel</button>
 											<button type="button" onClick={() => onBan(user.name)} aria-label={`Confirm banning ${user.name}`} className={`${DANGER} h-11! text-sm`}>Ban</button>
 										</span>
-									) : <button type="button" onClick={() => setAsking(user.name)} aria-label={`Ban ${user.name}`} className="press h-11 px-3 text-sm font-semibold text-(--error)">Ban</button>}
+									) : <button type="button" onClick={() => setAsking(user.name)} aria-label={`Ban ${user.name}`} className="press h-11 px-3 text-sm font-semibold text-(--error)">Ban</button>)}
 							</li>
 						))}
 					</ul>

@@ -332,7 +332,7 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 		>
 			<div ref={tint} className="absolute inset-0 bg-(--card) opacity-0 transition-opacity duration-300" />
 			<header className="pointer-events-none absolute inset-x-0 top-0 flex h-17 items-center px-4 wide:px-8">
-				<p className="flex items-center gap-2 short:hidden"><img src="/Logo.png" alt="" draggable="false" className="size-10 brightness-105 mix-blend-multiply" /><span className="display hidden text-xl wide:block">SPARK</span></p>
+				<p className="flex items-center gap-2 short:hidden"><img src="/Logo.png" alt="" draggable="false" className="size-10 brightness-105 mix-blend-multiply" /><span className="app-name display hidden text-3xl wide:block">Spark</span></p>
 			</header>
 
 			{front !== END && <DeckControl {...control("up")} className="deck-up" />}

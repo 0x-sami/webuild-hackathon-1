@@ -156,11 +156,12 @@ export function createAuth({ env, file }) {
       .map(({ id, settings }) => ({ ...person(id), role: settings.role ?? "" }));
   };
 
-  // Everyone who has logged in with 42, for Sparklers. Their settings still decide what is shown.
+  // Everyone who has logged in, for Sparklers. Their settings still decide what is shown. `shared` says what the
+  // logins with a password are for; admins of a club that is gone cannot log in any more.
   const listUsers = () => Object.values(users)
-    .filter((user) => !user.admin && !user.sparkler)
-    .map((user) => ({ ...person(user.id), banned: isBanned(user) }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .filter((user) => !user.admin || CLUB_NAMES.includes(user.club))
+    .map((user) => ({ ...person(user.id), shared: user.admin ? "admin" : user.sparkler ? "sparklers" : null, banned: isBanned(user) }))
+    .sort((a, b) => Boolean(a.shared) - Boolean(b.shared) || a.name.localeCompare(b.name));
 
   const goHome = (request, response, problem, extra = []) => {
     response.writeHead(302, {
