@@ -18,13 +18,20 @@ export const reducedMotion = () => document.documentElement.dataset.motion === "
 
 // Matches the `wide` variant in index.css: words and picture side by side.
 const WIDE = "(min-width: 560px) and (min-aspect-ratio: 1/1)";
-const watchWide = (onChange) =>
+// Tailwind's `sm`.
+const TWO_COLUMNS = "(min-width: 40rem)";
+const mediaHook = (media) =>
 {
-	const query = matchMedia(WIDE);
-	query.addEventListener("change", onChange);
-	return () => query.removeEventListener("change", onChange);
+	const watch = (onChange) =>
+	{
+		const query = matchMedia(media);
+		query.addEventListener("change", onChange);
+		return () => query.removeEventListener("change", onChange);
+	};
+	return () => useSyncExternalStore(watch, () => matchMedia(media).matches);
 };
-export const useWide = () => useSyncExternalStore(watchWide, () => matchMedia(WIDE).matches);
+export const useWide = mediaHook(WIDE);
+export const useTwoColumns = mediaHook(TWO_COLUMNS);
 
 // One smoothed pointer for the whole app, in viewport pixels. Posters read it every frame.
 // When nothing has moved for a while it drifts by itself, so touch screens see motion too.
