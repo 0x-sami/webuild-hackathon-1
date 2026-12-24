@@ -156,8 +156,10 @@ function FontPicker({ title, value, onChange })
 }
 
 // The people behind an event. Names and photos come from their accounts; only the role is typed.
-function HostEditor({ hosts, canAdd, onChange })
+function HostEditor({ hosts, club, members, canAdd, onChange })
 {
+	// The role someone has in this club, unless they set one themselves.
+	const roleOf = ({ author, role }) => role || members.find((member) => member.club === club && member.author === author)?.role;
 	return (
 		<fieldset>
 			<legend className="display mb-3 text-2xl">Who's behind it</legend>
@@ -176,15 +178,15 @@ function HostEditor({ hosts, canAdd, onChange })
 					</li>
 				))}
 			</ul>
-			{canAdd && hosts.length < MAX_HOSTS && <PeopleSearch label="Add a person by username" taken={hosts.map(({ user }) => user)} onPick={(person) => onChange((now) => [...now, asHost(person)])} />}
+			{canAdd && hosts.length < MAX_HOSTS && <PeopleSearch label="Add a person by username" taken={hosts.map(({ user }) => user)} onPick={(person) => onChange((now) => [...now, asHost({ ...person, role: roleOf(person) })])} />}
 		</fieldset>
 	);
 }
 
 // Mounted fresh for every poster it opens, so `poster` is only read once. `onSave` may throw, and then the
 // editor stays open with everything still in it.
-// `club` is given when the poster can only be for that one.
-function PosterEditor({ poster, isNew, club: fixedClub, onSave, onDelete, onClose })
+// `club` is given when the poster can only be for that one. `members` are those of all clubs, for their roles.
+function PosterEditor({ poster, isNew, club: fixedClub, members, onSave, onDelete, onClose })
 {
 	const dialog = useRef(null);
 	const upload = useRef(0);
@@ -283,7 +285,7 @@ function PosterEditor({ poster, isNew, club: fixedClub, onSave, onDelete, onClos
 							<Field label="About the club" area maxLength={LIMITS.about} value={draft.club.about} onChange={setClub("about")} />
 						</fieldset>
 						{/* Old posters that only exist in this browser have no accounts to search. */}
-						{(fixedClub || draft.hosts.length > 0) && <HostEditor hosts={draft.hosts} canAdd={fixedClub !== undefined} onChange={(change) => setDraft((now) => ({ ...now, hosts: change(now.hosts) }))} />}
+						{(fixedClub || draft.hosts.length > 0) && <HostEditor hosts={draft.hosts} club={fixedClub} members={members} canAdd={fixedClub !== undefined} onChange={(change) => setDraft((now) => ({ ...now, hosts: change(now.hosts) }))} />}
 					</div>
 				</div>
 

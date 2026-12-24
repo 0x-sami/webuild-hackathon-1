@@ -341,6 +341,7 @@ function Spark({ user })
 					poster={editing.poster}
 					isNew={editing.isNew}
 					club={editing.poster.mine ? undefined : user.club}
+					members={members}
 					onSave={save}
 					onDelete={remove}
 					onClose={() => setEditing(null)}
