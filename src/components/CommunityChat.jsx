@@ -60,7 +60,7 @@ function CommunityChat({ community: { room, name, club }, onBack })
 				<div ref={list} onScroll={onScroll} tabIndex={0} aria-label="Messages" className="h-full overflow-y-auto overscroll-contain px-4 focus-visible:-outline-offset-4">
 					<ol className="mx-auto flex min-h-full max-w-3xl flex-col justify-end py-4">
 						{status === "live" && messages.length === 0 && (
-							<li className="m-auto max-w-64 text-center text-(--soft-ink)"><b className="block text-2xl font-semibold text-(--ink)">Say hello</b>Everyone on SPARK can read and write here.</li>
+							<li className="m-auto max-w-64 text-center text-(--soft-ink)"><b className="block text-2xl font-semibold text-(--ink)">Say hello</b>Everyone on Spark can read and write here.</li>
 						)}
 						{messages.map((message, i) =>
 						{

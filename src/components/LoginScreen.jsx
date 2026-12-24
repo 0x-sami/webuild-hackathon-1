@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { loadAccount, logInAsAdmin, logInAsSparkler, useAccount } from "../lib/account";
+import { forgetPlace } from "../lib/place";
 import { theme } from "../lib/theme";
 import { TONAL } from "./Poster";
 
 const PROBLEMS = {
 	denied: "You cancelled the login. Nothing was shared.",
 	expired: "That login took too long or was opened twice. Try again.",
-	banned: "This account is banned from SPARK.",
+	banned: "This account is banned from Spark.",
 	failed: "42 didn't confirm the login. Try again in a moment.",
 };
 const COLORS = theme();
@@ -54,6 +55,9 @@ function LoginScreen()
 		: configured ? PROBLEMS[new URLSearchParams(location.search).get("login")]
 		: "Login with 42 isn't set up yet. Add FORTYTWO_UID and FORTYTWO_SECRET to .env on the server.";
 
+	// Whoever logs in next starts from the beginning.
+	useEffect(forgetPlace, []);
+
 	const choose = (next) =>
 	{
 		setMode(next);
@@ -82,7 +86,7 @@ function LoginScreen()
 						<div className="flex flex-1 items-center justify-center gap-4 px-6 py-10">
 							{/* Brightened to pure white and blended, so the logo's background disappears into the ticket. */}
 							<img src="/Logo.png" alt="" className="size-20 shrink-0 brightness-105 mix-blend-multiply" />
-							<h1 className="display min-w-0 text-4xl wrap-anywhere">SPARK</h1>
+							<h1 className="app-name display text-6xl whitespace-nowrap max-[379px]:text-5xl">Spark</h1>
 						</div>
 						{problem && <p role="alert" className="mx-6 mb-6 rounded-2xl bg-(--error-container) px-4 py-3 text-(--on-error-container)">{problem}</p>}
 					</div>

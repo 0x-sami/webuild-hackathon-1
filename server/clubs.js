@@ -103,7 +103,8 @@ export function createClubs({ folder, auth }) {
     // Who voted what stays here; everyone gets the score and their own vote.
     // Ideas are for everyone once a Sparkler approved them, and until then only for whoever sent them.
     ideas: data.ideas.flatMap(({ user: id, votes = {}, status = "pending", ...idea }) => {
-      const author = (status === "approved" || id === user.id || user.sparkler) && auth.person(id);
+      const visible = status === "approved" || id === user.id || (user.sparkler && status === "pending");
+      const author = visible && auth.person(id);
       const score = Object.values(votes).reduce((sum, vote) => sum + vote, 0);
       return author ? { ...idea, status, author, mine: id === user.id, score, vote: votes[user.id] ?? 0 } : [];
     }),
@@ -227,7 +228,7 @@ export function createClubs({ folder, auth }) {
     idea(input, user) {
       if (user.admin) throw fail(403, "forbidden");
       if (data.ideas.length >= MAX_IDEAS) throw fail(503, "full");
-      if (data.ideas.filter((idea) => idea.user === user.id).length >= MAX_OWN_IDEAS) throw fail(409, "too_many_ideas");
+      if (data.ideas.filter((idea) => idea.user === user.id && idea.status !== "declined").length >= MAX_OWN_IDEAS) throw fail(409, "too_many_ideas");
       data.ideas.push({
         id: randomUUID(),
         user: user.id,
@@ -310,11 +311,14 @@ export function createClubs({ folder, auth }) {
       membership(input).role = text(input.role, 24);
     },
 
+    // Declining removes an idea for good. Only its name is left, to tell whoever sent it.
     review({ id, status }) {
-      const idea = data.ideas.find((other) => other.id === id);
-      if (!idea) throw fail(404, "not_found");
-      if (!["pending", "approved", "declined"].includes(status)) throw fail(400, "invalid_status");
-      idea.status = status;
+      const at = data.ideas.findIndex((other) => other.id === id && other.status !== "declined");
+      if (at < 0) throw fail(404, "not_found");
+      if (!["approved", "declined"].includes(status)) throw fail(400, "invalid_status");
+      const { user, name, at: sentAt } = data.ideas[at];
+      if (status === "approved") data.ideas[at].status = status;
+      else data.ideas[at] = { id, user, name, status, at: sentAt };
     },
   };
 

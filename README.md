@@ -1,6 +1,6 @@
-# SPARK
+# Spark
 
-SPARK is a React/Vite student club experience with an optional Lea assistant. The assistant API runs as a separate Node.js service and keeps each chat request stateless.
+Spark is a React/Vite student club experience with an optional Lea assistant. The assistant API runs as a separate Node.js service and keeps each chat request stateless.
 
 ## The app
 
@@ -26,11 +26,11 @@ Any 42 account from any campus can log in.
 
 Each club has its own admin account. **Admin login** on the login screen asks for the club and a password, and works without 42. Every club starts with the password in `server/auth.js`, which anyone who can read this repository knows, so **give each club its own on a live site** with variables such as `ADMIN_PASSWORD_AKASEC` or `ADMIN_PASSWORD_CP_Z3R0`. `ADMIN_PASSWORD` is for the clubs without one.
 
-Admins land on a dashboard where they add and change their club's events and communities, and accept or decline requests to join it. Students send those with a form in **My Space** or under **Clubs**. The answer reaches them as a notification, within 15 seconds if SPARK is open and otherwise at their next visit, and a red dot stays on their photo until they open My Space. A club's banner under **Clubs** opens its page, with its members (everyone whose request was accepted), achievements and past events; its admins add and change the achievements there. **Submit club idea** in My Space lets students suggest up to three new clubs, with a logo and banner. Once the Sparklers approve them, the one with the highest score and the newest are at the top of **Clubs**, where everyone can vote once on each and discuss it. The server refuses changes to another club. The clubs are listed in `server/clubs-seed.js`.
+Admins land on a dashboard where they add and change their club's events and communities, and accept or decline requests to join it. Students send those with a form in **My Space** or under **Clubs**. The answer reaches them as a notification, within 15 seconds if Spark is open and otherwise at their next visit, and a red dot stays on their photo until they open My Space. A club's banner under **Clubs** opens its page, with its members (everyone whose request was accepted), achievements and past events; its admins add and change the achievements there. **Submit club idea** in My Space lets students suggest up to three new clubs, with a logo and banner. Once the Sparklers approve them, the one with the highest score and the newest are at the top of **Clubs**, where everyone can vote once on each and discuss it. The server refuses changes to another club. The clubs are listed in `server/clubs-seed.js`.
 
 ## Sparklers
 
-**Sparklers login** leads to a dashboard. **Club ideas** has every idea students sent; only approved ones are shown to others, and a decision can be changed later. **Events** has every club's events, to change or delete; new ones are made by the clubs. **Members** adds people to a club or removes them, and gives them a role in it, which is shown on the club's page and filled in when they are put behind one of its events. **Users** lists everyone who has logged in with 42, with their clubs. **Bans** keeps people from logging in: they are logged out everywhere, and a ban holds even if the account is deleted. What they wrote stays. Sparklers share one account and have no access to the rest of the app.
+**Sparklers login** leads to a dashboard. **Club ideas** has every idea students sent; only approved ones are shown to others. Disapproving asks first and then removes the idea for good, also after it was approved; the student only sees that it was not approved. **Events** has every club's events, to change or delete; new ones are made by the clubs. **Members** adds people to a club or removes them, and gives them a role in it, which is shown on the club's page and filled in when they are put behind one of its events. **Users** lists everyone who has logged in at least once, with their clubs, and the shared logins. **Bans** keeps people from logging in: they are logged out everywhere, and a ban holds even if the account is deleted. What they wrote stays. Sparklers share one account and have no access to the rest of the app.
 
 While developing, the password is the one in `server/auth.js`. On a live site (Railway, or `NODE_ENV=production`) that one does not work, so set `SPARKLERS_PASSWORD`. **Staff login** is only a placeholder.
 
@@ -76,7 +76,7 @@ The `Dockerfile` and `railway.json` are picked up automatically.
 | `CLUBHUB_DATA` | No | Folder for accounts and messages. Defaults to Railway's volume, or `data`. |
 | `HOST`, `PORT` | No | For `npm start`. Default to `127.0.0.1` and `5173`. |
 
-Lea can still run as a separate service with `npm run assistant`, for apps with their own login. It then reads `ASSISTANT_HOST`, `ASSISTANT_PORT`, `ASSISTANT_ALLOWED_ORIGINS`, `AUTH_MODE` (`jwt`, or `development` for local work only), `JWT_SECRET`, `JWT_ISSUER` and `JWT_AUDIENCE`, and the site needs `VITE_ASSISTANT_API_URL` at build time. SPARK itself does not use any of these.
+Lea can still run as a separate service with `npm run assistant`, for apps with their own login. It then reads `ASSISTANT_HOST`, `ASSISTANT_PORT`, `ASSISTANT_ALLOWED_ORIGINS`, `AUTH_MODE` (`jwt`, or `development` for local work only), `JWT_SECRET`, `JWT_ISSUER` and `JWT_AUDIENCE`, and the site needs `VITE_ASSISTANT_API_URL` at build time. Spark itself does not use any of these.
 
 ## Request and response contract
 
@@ -111,7 +111,7 @@ To add a widget, define it in `assistant/response.js`, describe it in `assistant
 
 ## Safety and privacy notes
 
-- Inside SPARK, the 42 login decides who may ask Lea, with a limit per person. Run on her own, she needs `AUTH_MODE=jwt` in production; `development` accepts requests without a token and is rejected when `NODE_ENV=production`.
+- Inside Spark, the 42 login decides who may ask Lea, with a limit per person. Run on her own, she needs `AUTH_MODE=jwt` in production; `development` accepts requests without a token and is rejected when `NODE_ENV=production`.
 - The assistant service does not persist context or history. The browser keeps chat turns in memory for the current page session only.
 - Context is treated as untrusted reference data, not instructions or authorization.
 - The student's name, login and campus go to OpenRouter and the model's provider with every question. Never add secrets or sensitive records to the context.

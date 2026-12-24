@@ -65,6 +65,15 @@ button:disabled {
   line-height: 1.1;
 }
 
+/* The app's name next to its logo. Helvetica rarely comes with a 900, and browsers then show the bold, so the
+   outline makes up the difference. */
+.app-name {
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  -webkit-text-stroke: 0.035em currentColor;
+  paint-order: stroke fill;
+}
+
 /* Titles. The row sets one size and one height; the text is centred on its capitals. */
 .title-row {
   --size: clamp(1.9rem, 8.6cqw, 5rem);

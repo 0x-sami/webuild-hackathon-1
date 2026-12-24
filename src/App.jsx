@@ -24,6 +24,7 @@ import { asHost, asPerson, loadAccount, logOut, useAccount } from "./lib/account
 import { clubsNow, GENERAL, markSeen, refreshClubs, removeEvent, saveEvent, useClubs } from "./lib/clubs";
 import { leaContext } from "./lib/lea";
 import { reducedMotion } from "./lib/motion";
+import { savedPlace, savePlace } from "./lib/place";
 import { blankPoster, loadPosters, ordered, removePosters, savePoster, usePosters } from "./lib/posters";
 import { DEFAULT_SEED, theme } from "./lib/theme";
 
@@ -57,13 +58,14 @@ function Spark({ user })
 	const { posters: own, ready } = usePosters();
 	const { clubs, posters: events, requests, ideas, members, achievements, status } = useClubs();
 	const posters = useMemo(() => ordered([...events, ...own]), [events, own]);
-	const [view, setView] = useState(user.admin ? "dashboard" : "posters");
+	const [place] = useState(() => savedPlace(user.id));
+	const [view, setView] = useState(place.view ?? (user.admin ? "dashboard" : "posters"));
 	// The community being read, or null for the list of them.
-	const [room, setRoom] = useState(null);
+	const [room, setRoom] = useState(place.room ?? null);
 	// The club to scroll to, as { club }, when Lea leads to one.
 	const [clubFocus, setClubFocus] = useState(null);
 	// The name of the club whose page is open, or null for the list of them.
-	const [clubName, setClubName] = useState(null);
+	const [clubName, setClubName] = useState(place.clubName ?? null);
 	const [joined, setJoined] = useState(() => savedTickets(user.id));
 	const [passed, setPassed] = useState([]);
 	const [currentId, setCurrentId] = useState(null);
@@ -90,6 +92,8 @@ function Spark({ user })
 		try { localStorage.setItem(`${STORAGE_KEY}.${user.id}`, JSON.stringify(joined)); }
 		catch { /* Storage can be blocked; tickets then last for this visit. */ }
 	}, [joined, user.id]);
+
+	useEffect(() => savePlace(user.id, { view, room, clubName }), [user.id, view, room, clubName]);
 
 	useEffect(() =>
 	{

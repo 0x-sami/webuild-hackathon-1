@@ -424,7 +424,7 @@ test("Sparklers edit any event but make none, and see every user", async (t) => 
   for (const who of [sam, admin]) assert.equal((await who.go("/api/auth/users")).status, 403);
   await sparkler.post("/api/auth/ban", { login: "samriver" });
   const { users } = await (await sparkler.go("/api/auth/users")).json();
-  assert.deepEqual(users.map(({ name, fullName, banned }) => [name, fullName, banned]), [["samriver", null, true]]);
+  assert.deepEqual(users.map(({ name, shared, banned }) => [name, shared, banned]), [["samriver", null, true], ["Akasec admin", "admin", false], ["Sparklers", "sparklers", false]]);
 });
 
 test("a ban logs someone out and keeps them out, until it is lifted", async (t) => {
@@ -684,8 +684,6 @@ test("students send ideas for clubs, and everyone votes once a Sparkler approved
   for (const who of [sam, lina, admin]) assert.equal((await review(who, "approved")).status, 403);
   assert.equal((await review(sparkler, "great")).status, 400);
   assert.equal((await review(sparkler, "approved", "nope")).status, 404);
-  await review(sparkler, "declined");
-  assert.deepEqual([await seen(sam), await seen(lina)], [["declined"], []]);
   await review(sparkler, "approved");
   assert.deepEqual(await seen(lina), ["approved"]);
   const vote = async (who, value) => (await who.post("/api/clubs/vote", { id: saved.id, vote: value })).body.ideas?.[0];
@@ -709,6 +707,13 @@ test("students send ideas for clubs, and everyone votes once a Sparkler approved
   assert.equal((await lina.post("/api/clubs/vote", { id: left, vote: 1 })).body.ideas[0].score, 1);
   await lina.post("/api/auth/delete");
   assert.equal((await (await sam.go("/api/clubs")).json()).ideas[0].score, 0);
+  // Declining, even after approving, removes it for good. Whoever sent it only sees that, and can send another.
+  await review(sparkler, "declined", left);
+  assert.equal((await review(sparkler, "approved", left)).status, 404);
+  assert.deepEqual([await seen(sam), await seen(sparkler)], [["declined", "pending"], ["pending"]]);
+  const stored = JSON.parse(readFileSync(join(data, "clubs.json"), "utf8")).ideas.find(({ id }) => id === left);
+  assert.deepEqual(Object.keys(stored), ["id", "user", "name", "status", "at"]);
+  for (const status of [200, 200, 409]) assert.equal((await send(sam)).status, status);
   await sam.post("/api/auth/delete");
   assert.deepEqual(JSON.parse(readFileSync(join(data, "clubs.json"), "utf8")).ideas, []);
 });
