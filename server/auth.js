@@ -156,6 +156,12 @@ export function createAuth({ env, file }) {
       .map(({ id, settings }) => ({ ...person(id), role: settings.role ?? "" }));
   };
 
+  // Everyone who has logged in with 42, for Sparklers. Their settings still decide what is shown.
+  const listUsers = () => Object.values(users)
+    .filter((user) => !user.admin && !user.sparkler)
+    .map((user) => ({ ...person(user.id), banned: isBanned(user) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
   const goHome = (request, response, problem, extra = []) => {
     response.writeHead(302, {
       Location: `${redirectOf(request).origin}/${problem ? `?login=${problem}` : ""}`,
@@ -364,9 +370,9 @@ export function createAuth({ env, file }) {
         const name = url.pathname.slice("/api/auth/".length);
         if (name === "me" && request.method === "GET") return sendJson(response, 200, { user: own(userOf(request)), configured, clubs: CLUB_NAMES });
         if (name === "people" && request.method === "GET") return sendJson(response, 200, { people: findPeople(requireAnyone(request), url.searchParams.get("q") ?? "") });
-        if (name === "bans" && request.method === "GET") {
+        if ((name === "bans" || name === "users") && request.method === "GET") {
           requireSparkler(request);
-          return sendJson(response, 200, { bans: listBans() });
+          return sendJson(response, 200, name === "bans" ? { bans: listBans() } : { users: listUsers() });
         }
         if (name === "photo" && request.method === "GET") return await sendPhoto(request, response, url.searchParams.get("id"));
         if (!Object.hasOwn(actions, name)) throw fail(404, "not_found");

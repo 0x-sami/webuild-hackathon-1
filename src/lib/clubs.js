@@ -4,7 +4,7 @@ import { MAX_IDEAS } from "./limits";
 
 const API = "/api/clubs";
 
-const ERRORS = {
+export const ERRORS = {
 	too_fast: "That's a lot at once. Wait a minute and try again.",
 	too_many_ideas: `You have ${MAX_IDEAS} ideas in already. Withdraw one to send another.`,
 	name_taken: "There is already a community with that name.",
@@ -68,7 +68,7 @@ export async function refreshClubs()
 }
 
 // Photos chosen in a form are blobs; ones that are already on the server are paths.
-async function uploaded(photo)
+export async function uploaded(photo)
 {
 	if (!photo || typeof photo === "string") return photo ?? null;
 	return (await ask("/photos", { method: "POST", headers: { "Content-Type": photo.type }, body: photo })).photo;

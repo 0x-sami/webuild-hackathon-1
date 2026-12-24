@@ -108,9 +108,9 @@ export function createClubs({ folder, auth }) {
       return author ? { ...idea, status, author, mine: id === user.id, score, vote: votes[user.id] ?? 0 } : [];
     }),
     // Whoever was accepted, without what they wrote to the admins.
-    members: data.requests.flatMap(({ club, user: id, status }) => {
+    members: data.requests.flatMap(({ club, user: id, status, role = "" }) => {
       const person = status === "accepted" && auth.person(id);
-      return person ? { club, ...person } : [];
+      return person ? { club, role, ...person } : [];
     }),
     requests: user.admin
       ? data.requests.filter(({ club }) => club === user.club).map((request) => ({ ...request, login: auth.person(request.user)?.name ?? null }))
@@ -128,10 +128,12 @@ export function createClubs({ folder, auth }) {
     save();
   });
 
-  const forAdmins = {
+  const forPosters = {
     poster(input, user) {
       const at = data.posters.findIndex(({ id }) => id === input.id);
-      if (at >= 0) checkOwn(data.posters[at].club.name, user);
+      // Sparklers change any event, but events are made by the clubs.
+      if (at < 0 && user.sparkler) throw fail(404, "not_found");
+      if (at >= 0 && !user.sparkler) checkOwn(data.posters[at].club.name, user);
       if (at < 0 && data.posters.length >= MAX_POSTERS) throw fail(503, "full");
       const old = data.posters[at];
       const readHost = (host) => {
@@ -144,7 +146,7 @@ export function createClubs({ folder, auth }) {
         if (!typed) throw fail(400, "invalid_host");
         return { ...typed, role };
       };
-      const poster = readPoster(input, user.club, old?.createdAt ?? Date.now(), readHost);
+      const poster = readPoster(input, user.sparkler ? old.club.name : user.club, old?.createdAt ?? Date.now(), readHost);
       if (at < 0) data.posters.push(poster);
       else data.posters[at] = poster;
     },
@@ -152,9 +154,13 @@ export function createClubs({ folder, auth }) {
     "poster-remove"({ id }, user) {
       const old = data.posters.find((poster) => poster.id === id);
       if (!old) throw fail(404, "not_found");
-      checkOwn(old.club.name, user);
+      if (!user.sparkler) checkOwn(old.club.name, user);
       data.posters = data.posters.filter((poster) => poster.id !== id);
     },
+  };
+
+  const forAdmins = {
+    ...forPosters,
 
     // Without a room this makes a new community. The room never changes, since it holds the messages.
     club(input, user) {
@@ -274,7 +280,36 @@ export function createClubs({ folder, auth }) {
     },
   };
 
+  const viewForSparklers = (user) => {
+    const { ideas, clubs, members, posters } = view(user);
+    return { ideas, posters, clubs: [...new Set(clubs.map(({ club }) => club))], members };
+  };
+  const membership = ({ club, user }) => {
+    const found = data.requests.find((request) => request.club === club && request.user === user && request.status === "accepted");
+    if (!found) throw fail(404, "not_found");
+    return found;
+  };
+
   const forSparklers = {
+    ...forPosters,
+
+    // Being a member is having an accepted request, so this accepts theirs or makes one.
+    "member-add"({ club, user: id }, user) {
+      if (typeof id !== "string" || !auth.canHost(id, user) || !data.clubs.some((other) => other.club === club)) throw fail(404, "not_found");
+      const old = data.requests.find((request) => request.club === club && request.user === id);
+      if (old?.status === "accepted") return;
+      if (old) Object.assign(old, { status: "accepted", seen: false });
+      else data.requests.push({ id: randomUUID(), club, user: id, name: auth.person(id).name, why: "", experience: "", added: true, status: "accepted", seen: false, at: Date.now() });
+    },
+    // They can ask to join again.
+    "member-remove"(input) {
+      const old = membership(input);
+      data.requests = data.requests.filter((request) => request !== old);
+    },
+    "member-role"(input) {
+      membership(input).role = text(input.role, 24);
+    },
+
     review({ id, status }) {
       const idea = data.ideas.find((other) => other.id === id);
       if (!idea) throw fail(404, "not_found");
@@ -311,25 +346,26 @@ export function createClubs({ folder, auth }) {
       try {
         const user = auth.requireAnyone(request);
         if (request.method === "GET") {
-          if (pathname === BASE) return sendJson(response, 200, user.sparkler ? { ideas: view(user).ideas } : view(user));
+          if (pathname === BASE) return sendJson(response, 200, user.sparkler ? viewForSparklers(user) : view(user));
           if (pathname.startsWith(PHOTOS)) return await sendPhoto(response, pathname.slice(PHOTOS.length));
           throw fail(404, "not_found");
         }
         if (request.method !== "POST") throw fail(405, "method_not_allowed");
         checkRate(user.id);
         const name = pathname.slice(BASE.length + 1);
-        // Sparklers decide on ideas and change nothing else.
-        if (user.sparkler || Object.hasOwn(forSparklers, name)) {
-          if (!user.sparkler || !Object.hasOwn(forSparklers, name)) throw fail(403, "forbidden");
-          forSparklers[name](await readJson(request));
+        // Sparklers decide on ideas, events and who is in a club, and change nothing else.
+        if (!user.sparkler && Object.hasOwn(forSparklers, name) && !Object.hasOwn(forAdmins, name)) throw fail(403, "forbidden");
+        if (user.sparkler && name !== "photos") {
+          if (!Object.hasOwn(forSparklers, name)) throw fail(403, "forbidden");
+          forSparklers[name](await readJson(request), user);
           save();
-          return sendJson(response, 200, { ideas: view(user).ideas });
+          return sendJson(response, 200, viewForSparklers(user));
         }
         const adminOnly = Object.hasOwn(forAdmins, name);
         if (!adminOnly && name !== "photos" && !Object.hasOwn(forEveryone, name)) throw fail(404, "not_found");
         if (adminOnly && !user.admin) throw fail(403, "forbidden");
         if (name === "photos") {
-          if (!user.admin) checkStudentPhotos(user.id);
+          if (!user.admin && !user.sparkler) checkStudentPhotos(user.id);
           return await upload(request, response);
         }
         const input = await readJson(request);

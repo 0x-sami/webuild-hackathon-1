@@ -52,7 +52,7 @@ function ClubPage({ club, user, posters, members, achievements, status, onDetail
 									<PersonAvatar person={person} />
 									<span className="min-w-0 leading-tight">
 										<span className="block truncate font-semibold">{person.name}</span>
-										{person.fullName && <span className="block truncate text-sm text-(--soft-ink)">{person.fullName}</span>}
+										{(person.role || person.fullName) && <span className="block truncate text-sm text-(--soft-ink)">{[person.role, person.fullName].filter(Boolean).join(", ")}</span>}
 									</span>
 								</li>
 							))}

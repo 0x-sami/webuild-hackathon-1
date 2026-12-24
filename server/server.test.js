@@ -140,7 +140,7 @@ test("nothing works without logging in", async (t) => {
   const { browser } = await start(t);
   const guest = browser();
   assert.equal((await guest.listen("global")).status, 401);
-  for (const path of ["community/messages", "community/likes", "community/remove", "auth/settings", "auth/delete", "clubs/join", "clubs/poster", "clubs/club", "clubs/decide", "clubs/achievement", "clubs/idea", "clubs/vote", "clubs/review", "clubs/photos", "auth/ban", "auth/unban", "v1/chat"]) {
+  for (const path of ["community/messages", "community/likes", "community/remove", "auth/settings", "auth/delete", "clubs/join", "clubs/poster", "clubs/club", "clubs/decide", "clubs/achievement", "clubs/idea", "clubs/vote", "clubs/review", "clubs/member-add", "clubs/photos", "auth/ban", "auth/unban", "v1/chat"]) {
     assert.equal((await guest.post(`/api/${path}`, { room: "global", text: "hi" })).status, 401, path);
   }
   guest.jar.set("clubhub_session", "made-up");
@@ -354,8 +354,8 @@ test("Sparklers have their own login, and nothing but their dashboard", async (t
   const [sparkler, admin] = [browser(), browser()];
   assert.equal((await sparkler.post("/api/auth/sparklers", { password: "wrong" })).status, 403);
   assert.equal((await sparkler.post("/api/auth/sparklers", { password: "verycoolpassword" })).body.sparkler, true);
-  assert.deepEqual(Object.keys(await (await sparkler.go("/api/clubs")).json()), ["ideas"]);
-  for (const path of ["clubs/join", "clubs/poster", "clubs/idea", "clubs/vote", "clubs/photos", "auth/settings", "auth/delete", "v1/chat"]) {
+  assert.deepEqual(Object.keys(await (await sparkler.go("/api/clubs")).json()), ["ideas", "posters", "clubs", "members"]);
+  for (const path of ["clubs/join", "clubs/club", "clubs/decide", "clubs/idea", "clubs/vote", "auth/settings", "auth/delete", "v1/chat"]) {
     assert.equal((await sparkler.post(`/api/${path}`, {})).status, 403, path);
   }
   assert.equal((await sparkler.say("global", "hi")).status, 403);
@@ -368,6 +368,63 @@ test("Sparklers have their own login, and nothing but their dashboard", async (t
   const own = await start(t, { extra: { NODE_ENV: "production", SPARKLERS_PASSWORD: "shiny" } });
   assert.equal((await own.browser().post("/api/auth/sparklers", { password: "verycoolpassword" })).status, 403);
   assert.equal((await own.browser().post("/api/auth/sparklers", { password: "shiny" })).status, 200);
+});
+
+test("Sparklers change who is in a club, and their roles", async (t) => {
+  const { browser } = await start(t);
+  const [sparkler, sam, lina, admin] = [browser(), browser(), browser(), browser()];
+  await sam.login("samriver");
+  await lina.login("lcosta");
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  await sparkler.post("/api/auth/sparklers", { password: "verycoolpassword" });
+  const user = (await sam.me()).user.id;
+  const change = (who, path, extra) => who.post(`/api/clubs/member${path}`, { club: "Akasec", user, ...extra });
+  const members = async () => (await (await lina.go("/api/clubs")).json()).members.map(({ club, name, role }) => [club, name, role]);
+  for (const who of [sam, lina, admin]) assert.equal((await change(who, "-add")).status, 403);
+  assert.equal((await change(sparkler, "-add", { club: "Nope" })).status, 404);
+  for (const other of ["nobody", "admin-akasec", "sparklers"]) assert.equal((await change(sparkler, "-add", { user: other })).status, 404, other);
+  assert.equal((await change(sparkler, "-role", { role: "President" })).status, 404);
+
+  await change(sparkler, "-add");
+  assert.equal((await change(sparkler, "-add")).body.members.length, 1);
+  assert.equal((await (await sam.go("/api/clubs")).json()).requests[0].seen, false);
+  assert.equal((await change(sparkler, "-role", { role: "x".repeat(25) })).status, 400);
+  await change(sparkler, "-role", { role: " President " });
+  assert.deepEqual(await members(), [["Akasec", "samriver", "President"]]);
+  await change(sparkler, "-remove");
+  assert.deepEqual(await members(), []);
+
+  // Adding someone who asked accepts them, and keeps what they wrote for the admin.
+  await sam.post("/api/clubs/join", { club: "Akasec", why: "I like puzzles" });
+  await change(sparkler, "-add");
+  const { requests } = await (await admin.go("/api/clubs")).json();
+  assert.deepEqual(requests.map(({ why, status }) => [why, status]), [["I like puzzles", "accepted"]]);
+});
+
+test("Sparklers edit any event but make none, and see every user", async (t) => {
+  const { browser } = await start(t);
+  const [sparkler, sam, admin] = [browser(), browser(), browser()];
+  await sam.login("samriver");
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  await sparkler.post("/api/auth/sparklers", { password: "verycoolpassword" });
+  const user = (await sam.me()).user.id;
+  assert.equal((await sparkler.post("/api/clubs/poster", EVENT)).status, 404);
+  const { photo } = await (await sparkler.go("/api/clubs/photos", { method: "POST", headers: { "Content-Type": "image/png" }, body: PNG })).json();
+  const { posters } = await (await sparkler.go("/api/clubs")).json();
+  const old = posters.find(({ id }) => id === "cataleet-chess-open");
+  const { body } = await sparkler.post("/api/clubs/poster", { ...old, club: { name: "Akasec" }, event: { ...old.event, title: "Chess Final" }, art: { ...old.art, photo }, hosts: [{ user, role: "Referee" }] });
+  const changed = body.posters.find(({ id }) => id === old.id);
+  // It stays with its club and keeps its place.
+  assert.deepEqual([changed.event.title, changed.club.name, changed.createdAt, changed.art.photo, changed.hosts[0].name], ["Chess Final", "Cataleet", old.createdAt, photo, "samriver"]);
+  assert.equal((await admin.post("/api/clubs/poster", changed)).status, 403);
+  assert.equal((await sam.post("/api/clubs/poster-remove", { id: old.id })).status, 403);
+  const { body: after } = await sparkler.post("/api/clubs/poster-remove", { id: old.id });
+  assert.equal(after.posters.length, posters.length - 1);
+
+  for (const who of [sam, admin]) assert.equal((await who.go("/api/auth/users")).status, 403);
+  await sparkler.post("/api/auth/ban", { login: "samriver" });
+  const { users } = await (await sparkler.go("/api/auth/users")).json();
+  assert.deepEqual(users.map(({ name, fullName, banned }) => [name, fullName, banned]), [["samriver", null, true]]);
 });
 
 test("a ban logs someone out and keeps them out, until it is lifted", async (t) => {
@@ -421,7 +478,7 @@ test("only admins can change events and communities", async (t) => {
   assert.equal((await admin.post("/api/clubs/poster", { ...EVENT, event: { title: "" } })).status, 400);
   assert.equal((await admin.post("/api/clubs/poster", { ...EVENT, event: { title: "x", start: "tomorrow" } })).status, 400);
   const seen = await (await sam.go("/api/clubs")).json();
-  assert.equal(seen.posters.length, 3);
+  assert.equal(seen.posters.length, 13);
 
   const akasec = seen.clubs.find(({ club }) => club === "Akasec");
   const { body: renamed } = await admin.post("/api/clubs/club", { ...akasec, name: "Hackers", club: "WeBuild" });

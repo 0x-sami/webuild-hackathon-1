@@ -30,7 +30,7 @@ Admins land on a dashboard where they add and change their club's events and com
 
 ## Sparklers
 
-**Sparklers login** leads to a dashboard with two pages. **Club ideas** has every idea students sent; only approved ones are shown to others, and a decision can be changed later. **Bans** keeps people from logging in: they are logged out everywhere, and a ban holds even if the account is deleted. What they wrote stays. Sparklers share one account and have no access to the rest of the app.
+**Sparklers login** leads to a dashboard. **Club ideas** has every idea students sent; only approved ones are shown to others, and a decision can be changed later. **Events** has every club's events, to change or delete; new ones are made by the clubs. **Members** adds people to a club or removes them, and gives them a role in it, which is shown on the club's page and filled in when they are put behind one of its events. **Users** lists everyone who has logged in with 42, with their clubs. **Bans** keeps people from logging in: they are logged out everywhere, and a ban holds even if the account is deleted. What they wrote stays. Sparklers share one account and have no access to the rest of the app.
 
 While developing, the password is the one in `server/auth.js`. On a live site (Railway, or `NODE_ENV=production`) that one does not work, so set `SPARKLERS_PASSWORD`. **Staff login** is only a placeholder.
 
