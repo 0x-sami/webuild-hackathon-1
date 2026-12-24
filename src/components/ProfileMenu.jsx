@@ -10,6 +10,9 @@ const PAGES = [
 ];
 const ROW = "press flex h-13 w-full items-center gap-4 rounded-2xl px-4 text-left text-lg font-semibold focus-visible:-outline-offset-4";
 
+// Admins have no My Space: it is about joining clubs, and they run one.
+const pagesFor = (user) => PAGES.filter(({ id }) => id !== "space" || !user.admin);
+
 // The photo in the corner, and the menu that drops down from it. `news` is how many clubs answered a request
 // since My Space was last opened.
 function ProfileMenu({ user, active, news, onSelect, onLogOut })
@@ -66,7 +69,7 @@ function ProfileMenu({ user, active, news, onSelect, onLogOut })
 			{open && (
 				<nav ref={menu} aria-label="Account" className="menu absolute top-full right-0 mt-2 w-60 rounded-3xl bg-(--surface-high) p-2 text-(--ink) shadow-lg shadow-black/15">
 					<ul>
-						{PAGES.map(({ id, label, icon: Icon }) => (
+						{pagesFor(user).map(({ id, label, icon: Icon }) => (
 							<li key={id}>
 								<button type="button" onClick={() => { close(); onSelect(id); }} aria-current={active === id ? "page" : undefined} className={`${ROW} ${active === id ? "bg-(--tonal) text-(--on-tonal)" : ""}`}>
 									<Icon size={22} strokeWidth={2} aria-hidden="true" />

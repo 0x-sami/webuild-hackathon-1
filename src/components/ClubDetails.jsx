@@ -12,8 +12,22 @@ import Threads from "./Threads";
 export const SHEET = "sheet fixed inset-x-0 top-auto bottom-0 m-0 h-[94dvh] max-h-none w-full max-w-none overflow-hidden rounded-t-3xl bg-(--surface) p-0 text-(--ink) wide:inset-0 wide:m-auto wide:h-[min(100dvh-2rem,780px)] wide:w-[min(100%-2rem,1240px)] wide:rounded-3xl";
 export const CLOSE = "press absolute top-4 right-4 z-10 grid size-12 place-items-center bg-(--tonal) text-(--on-tonal)";
 
-const CORNER = "press absolute top-1.5 right-2 z-10 grid size-11 place-items-center bg-(--tonal) text-(--on-tonal)";
+export const CORNER = "press absolute top-1.5 right-2 z-10 grid size-11 place-items-center bg-(--tonal) text-(--on-tonal)";
 const TABS = [["details", "Details"], ["threads", "Threads"]];
+
+// Only on phones, where the comments have no room beside the details.
+export function Tabs({ tab, onChange, comments })
+{
+	return (
+		<div className="flex h-14 shrink-0 border-b border-(--line) pr-14 wide:hidden">
+			{TABS.map(([id, label]) => (
+				<button key={id} type="button" onClick={() => onChange(id)} aria-pressed={tab === id} className={`press relative flex-1 rounded-none font-semibold focus-visible:-outline-offset-6 after:absolute after:bottom-0 after:left-1/2 after:h-0.75 after:w-14 after:-translate-x-1/2 after:rounded-t-full ${tab === id ? "text-(--accent) after:bg-(--accent)" : "text-(--soft-ink)"}`}>
+					{label}{id === "threads" && comments > 0 && ` (${comments})`}
+				</button>
+			))}
+		</div>
+	);
+}
 
 // Everything about a poster, with its comments alongside. On phones the two are tabs.
 function ClubDetails({ poster, joined, canEdit, onToggle, onEdit, onClose })
@@ -48,13 +62,7 @@ function ClubDetails({ poster, joined, canEdit, onToggle, onEdit, onClose })
 		>
 			{shown && (
 				<div className="relative flex h-full flex-col wide:flex-row">
-					<div className="flex h-14 shrink-0 border-b border-(--line) pr-14 wide:hidden">
-						{TABS.map(([id, label]) => (
-							<button key={id} type="button" onClick={() => setTab(id)} aria-pressed={tab === id} className={`press relative flex-1 rounded-none font-semibold focus-visible:-outline-offset-6 after:absolute after:bottom-0 after:left-1/2 after:h-0.75 after:w-14 after:-translate-x-1/2 after:rounded-t-full ${tab === id ? "text-(--accent) after:bg-(--accent)" : "text-(--soft-ink)"}`}>
-								{label}{id === "threads" && live.messages.length > 0 && ` (${live.messages.length})`}
-							</button>
-						))}
-					</div>
+					<Tabs tab={tab} onChange={setTab} comments={live.messages.length} />
 					<div className={`${tab === "details" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col min-[1100px]:flex-row wide:flex`}>
 						<PosterCard key={shown.id} poster={shown} className="relative h-[30%] shrink-0 short:hidden min-[1100px]:h-auto min-[1100px]:w-[38%]" />
 						<div className="flex min-h-0 min-w-0 flex-1 flex-col">

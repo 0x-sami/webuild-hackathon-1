@@ -9,6 +9,7 @@ const DESTINATIONS = {
   clubs: null,
   communities: null,
   tickets: null,
+  space: null,
   profile: null,
   settings: null,
   dashboard: null,
@@ -54,6 +55,8 @@ function cleanWidget(widget, context) {
   if (widget?.type !== "button" || !Object.hasOwn(DESTINATIONS, widget.destination ?? "")) return null;
   const label = typeof widget.label === "string" ? widget.label.trim().slice(0, MAX_LABEL_LENGTH) : "";
   if (!label || (widget.destination === "dashboard" && context.user?.admin !== true)) return null;
+  // Admins run a club instead of joining one, so they have no My Space.
+  if (widget.destination === "space" && context.user?.admin === true) return null;
   const list = DESTINATIONS[widget.destination];
   if (!list) return { type: "button", destination: widget.destination, label };
   return known(list, widget.id) ? { type: "button", destination: widget.destination, id: widget.id, label } : null;

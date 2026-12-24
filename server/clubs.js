@@ -14,8 +14,12 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_HOSTS = 12;
 const MAX_POSTERS = 500;
 const MAX_CLUBS = 100;
+const MAX_ACHIEVEMENTS = 500;
+const MAX_IDEAS = 1000;
+const MAX_OWN_IDEAS = 3;
 const ID = /^[\w-]{1,64}$/;
 const COLOR = /^#[0-9a-f]{6}$/i;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const START = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
 
 const text = (value, max, required = false) => {
@@ -69,13 +73,18 @@ function photoKind(body) {
   throw fail(415, "unsupported_media_type");
 }
 
-// The clubs with their communities, their events, and requests to join. Everyone who is logged in can
-// read the first two and ask to join. Admins change what belongs to their club and see the requests for it.
+// The clubs with their communities, events, members and achievements, and requests to join. Everyone who is
+// logged in can read all but the requests, and ask to join. Admins change what belongs to their club and see the requests for it.
 export function createClubs({ folder, auth }) {
   const file = join(folder, "clubs.json");
   const photos = join(folder, "photos");
   const data = loadJson(file, seed());
+  // Files from before there were achievements and ideas.
+  data.achievements ??= [];
+  data.ideas ??= [];
   const checkRate = rateLimit(60, 60_000);
+  // Students only need photos for a club idea. Files take up space, so they get far fewer than admins.
+  const checkStudentPhotos = rateLimit(20, 60 * 60_000);
 
   const save = () => saveJson(file, { version: 1, ...data });
   // People behind an event are stored by account, so their name and photo are always what they show now.
@@ -90,6 +99,19 @@ export function createClubs({ folder, auth }) {
   const view = (user) => ({
     clubs: data.clubs,
     posters: data.posters.map(withPeople),
+    achievements: data.achievements,
+    // Who voted what stays here; everyone gets the score and their own vote.
+    // Ideas are for everyone once a Sparkler approved them, and until then only for whoever sent them.
+    ideas: data.ideas.flatMap(({ user: id, votes = {}, status = "pending", ...idea }) => {
+      const author = (status === "approved" || id === user.id || user.sparkler) && auth.person(id);
+      const score = Object.values(votes).reduce((sum, vote) => sum + vote, 0);
+      return author ? { ...idea, status, author, mine: id === user.id, score, vote: votes[user.id] ?? 0 } : [];
+    }),
+    // Whoever was accepted, without what they wrote to the admins.
+    members: data.requests.flatMap(({ club, user: id, status }) => {
+      const person = status === "accepted" && auth.person(id);
+      return person ? { club, ...person } : [];
+    }),
     requests: user.admin
       ? data.requests.filter(({ club }) => club === user.club).map((request) => ({ ...request, login: auth.person(request.user)?.name ?? null }))
       : data.requests.filter((request) => request.user === user.id),
@@ -97,8 +119,11 @@ export function createClubs({ folder, auth }) {
 
   auth.on("remove", (id, { messages: erasing }) => {
     const isTheirs = ({ user }) => user === id;
-    if (!erasing || !(data.requests.some(isTheirs) || data.posters.some(({ hosts }) => hosts.some(isTheirs)))) return;
+    const voted = ({ votes }) => votes?.[id] !== undefined;
+    if (!erasing || !(data.requests.some(isTheirs) || data.ideas.some((idea) => isTheirs(idea) || voted(idea)) || data.posters.some(({ hosts }) => hosts.some(isTheirs)))) return;
     data.requests = data.requests.filter((request) => !isTheirs(request));
+    data.ideas = data.ideas.filter((idea) => !isTheirs(idea));
+    for (const idea of data.ideas.filter(voted)) delete idea.votes[id];
     data.posters = data.posters.map((poster) => ({ ...poster, hosts: poster.hosts.filter((host) => !isTheirs(host)) }));
     save();
   });
@@ -150,6 +175,26 @@ export function createClubs({ folder, auth }) {
       else data.clubs.push(club);
     },
 
+    // Without an id this adds a new one.
+    achievement(input, user) {
+      const old = data.achievements.find(({ id }) => id === input.id);
+      if (input.id && !old) throw fail(404, "not_found");
+      if (old) checkOwn(old.club, user);
+      if (!old && data.achievements.length >= MAX_ACHIEVEMENTS) throw fail(503, "full");
+      const date = text(input.date, 10);
+      if (date && (!DAY.test(date) || Number.isNaN(Date.parse(date)))) throw fail(400, "invalid_date");
+      const achievement = { id: old?.id ?? randomUUID(), club: user.club, title: text(input.title, 60, true), date, details: text(input.details, 300) };
+      if (old) Object.assign(old, achievement);
+      else data.achievements.push(achievement);
+    },
+
+    "achievement-remove"({ id }, user) {
+      const old = data.achievements.find((achievement) => achievement.id === id);
+      if (!old) throw fail(404, "not_found");
+      checkOwn(old.club, user);
+      data.achievements = data.achievements.filter((achievement) => achievement !== old);
+    },
+
     decide({ id, status }, user) {
       const request = data.requests.find((other) => other.id === id);
       if (!request) throw fail(404, "not_found");
@@ -172,6 +217,43 @@ export function createClubs({ folder, auth }) {
       }
     },
 
+    // An idea for a new club, for everyone to vote on after a Sparkler approves it.
+    idea(input, user) {
+      if (user.admin) throw fail(403, "forbidden");
+      if (data.ideas.length >= MAX_IDEAS) throw fail(503, "full");
+      if (data.ideas.filter((idea) => idea.user === user.id).length >= MAX_OWN_IDEAS) throw fail(409, "too_many_ideas");
+      data.ideas.push({
+        id: randomUUID(),
+        user: user.id,
+        login: user.login,
+        name: text(input.name, 30, true),
+        purpose: text(input.purpose, 500, true),
+        need: text(input.need, 500, true),
+        audience: text(input.audience, 500, true),
+        logo: photo(input.logo),
+        banner: photo(input.banner),
+        status: "pending",
+        votes: {},
+        at: Date.now(),
+      });
+    },
+
+    // 1 is up, -1 is down, and 0 takes a vote back.
+    vote({ id, vote }, user) {
+      const idea = data.ideas.find((other) => other.id === id && other.status === "approved");
+      if (!idea) throw fail(404, "not_found");
+      if (![1, 0, -1].includes(vote)) throw fail(400, "invalid_vote");
+      idea.votes ??= {};
+      if (vote === 0) delete idea.votes[user.id];
+      else idea.votes[user.id] = vote;
+    },
+
+    "idea-remove"({ id }, user) {
+      const idea = data.ideas.find((other) => other.id === id && other.user === user.id);
+      if (!idea) throw fail(404, "not_found");
+      data.ideas = data.ideas.filter((other) => other !== idea);
+    },
+
     join({ club, why, experience }, user) {
       if (user.admin) throw fail(403, "forbidden");
       if (!data.clubs.some((other) => other.club === club)) throw fail(404, "not_found");
@@ -189,6 +271,15 @@ export function createClubs({ folder, auth }) {
         at: Date.now(),
       };
       data.requests = [...data.requests.filter((other) => other !== old), request];
+    },
+  };
+
+  const forSparklers = {
+    review({ id, status }) {
+      const idea = data.ideas.find((other) => other.id === id);
+      if (!idea) throw fail(404, "not_found");
+      if (!["pending", "approved", "declined"].includes(status)) throw fail(400, "invalid_status");
+      idea.status = status;
     },
   };
 
@@ -218,19 +309,29 @@ export function createClubs({ folder, auth }) {
       const { pathname } = new URL(request.url ?? "/", "http://localhost");
       if (pathname !== BASE && !pathname.startsWith(`${BASE}/`)) return next();
       try {
-        const user = auth.requireUser(request);
+        const user = auth.requireAnyone(request);
         if (request.method === "GET") {
-          if (pathname === BASE) return sendJson(response, 200, view(user));
+          if (pathname === BASE) return sendJson(response, 200, user.sparkler ? { ideas: view(user).ideas } : view(user));
           if (pathname.startsWith(PHOTOS)) return await sendPhoto(response, pathname.slice(PHOTOS.length));
           throw fail(404, "not_found");
         }
         if (request.method !== "POST") throw fail(405, "method_not_allowed");
         checkRate(user.id);
         const name = pathname.slice(BASE.length + 1);
-        const adminOnly = name === "photos" || Object.hasOwn(forAdmins, name);
-        if (!adminOnly && !Object.hasOwn(forEveryone, name)) throw fail(404, "not_found");
+        // Sparklers decide on ideas and change nothing else.
+        if (user.sparkler || Object.hasOwn(forSparklers, name)) {
+          if (!user.sparkler || !Object.hasOwn(forSparklers, name)) throw fail(403, "forbidden");
+          forSparklers[name](await readJson(request));
+          save();
+          return sendJson(response, 200, { ideas: view(user).ideas });
+        }
+        const adminOnly = Object.hasOwn(forAdmins, name);
+        if (!adminOnly && name !== "photos" && !Object.hasOwn(forEveryone, name)) throw fail(404, "not_found");
         if (adminOnly && !user.admin) throw fail(403, "forbidden");
-        if (name === "photos") return await upload(request, response);
+        if (name === "photos") {
+          if (!user.admin) checkStudentPhotos(user.id);
+          return await upload(request, response);
+        }
         const input = await readJson(request);
         (adminOnly ? forAdmins : forEveryone)[name](input, user);
         save();

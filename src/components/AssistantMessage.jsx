@@ -86,13 +86,14 @@ function LeaLogo()
 
 const BUBBLE = "flex max-w-[85%] shrink-0 flex-col gap-2 self-start rounded-3xl bg-(--surface-high) px-4 py-3 wrap-anywhere";
 
-export function TypingBubble()
+export function TypingBubble({ retrying })
 {
 	return (
 		<div role="status" aria-label="Lea is typing" className={BUBBLE}>
 			<div className="typing-indicator">
 				<span /><span /><span />
 			</div>
+			{retrying && <p className="text-sm text-(--soft-ink)">{retrying === "connection" ? "No connection. Lea will answer when it's back." : "That didn't work. Trying again…"}</p>}
 		</div>
 	);
 }

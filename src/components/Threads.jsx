@@ -37,8 +37,8 @@ function Comment({ message, me, onReply, onError, small = false })
 	);
 }
 
-// The comments under a poster: newest first, with replies folded away until asked for.
-function Threads({ room, live })
+// The comments under a poster or a club idea: newest first, with replies folded away until asked for.
+function Threads({ room, live, hint = "Ask a question, or say you're coming." })
 {
 	const { user: me } = useAccount();
 	const [replyTo, setReplyTo] = useState(null);
@@ -56,7 +56,7 @@ function Threads({ room, live })
 			<div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-4">
 				{live.status === "offline" && <p role="status" className="mb-4 rounded-xl bg-(--surface-high) px-3 py-2 text-sm font-semibold">Can't reach the community. Trying again…</p>}
 				{live.status === "live" && comments.length === 0 && (
-					<p className="m-auto max-w-56 text-center text-(--soft-ink)"><b className="block text-lg font-semibold text-(--ink)">No comments yet</b>Ask a question, or say you're coming.</p>
+					<p className="m-auto max-w-56 text-center text-(--soft-ink)"><b className="block text-lg font-semibold text-(--ink)">No comments yet</b>{hint}</p>
 				)}
 				<ul className="flex flex-col gap-4">
 					{comments.map((comment) =>

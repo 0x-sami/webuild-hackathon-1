@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from "react";
 import { signedOut } from "./account";
+import { MAX_IDEAS } from "./limits";
 
 const API = "/api/clubs";
 
 const ERRORS = {
 	too_fast: "That's a lot at once. Wait a minute and try again.",
+	too_many_ideas: `You have ${MAX_IDEAS} ideas in already. Withdraw one to send another.`,
 	name_taken: "There is already a community with that name.",
 	already_asked: "You already asked to join this club.",
 	not_found: "That was removed in the meantime.",
@@ -20,8 +22,9 @@ const ERRORS = {
 // The chat for everyone, shown above the clubs' own communities.
 export const GENERAL = { room: "global", name: "General", about: "Everyone on SPARK, about anything.", seed: "#8A8A80" };
 
-// The clubs' communities, their events, and requests to join: those for their club for admins, otherwise your own.
-let state = { clubs: [], posters: [], requests: [], status: "loading" };
+// The clubs' communities, events, members and achievements, and requests to join: those for their club for admins, otherwise your own.
+// `ideas` are everyone's approved ideas for new clubs, and all of your own.
+let state = { clubs: [], posters: [], members: [], achievements: [], requests: [], ideas: [], status: "loading" };
 const listeners = new Set();
 const update = (next) =>
 {
@@ -78,8 +81,23 @@ export async function saveEvent(poster)
 
 export const removeEvent = (id) => post("/poster-remove", { id });
 export const saveClub = async (club) => post("/club", { ...club, banner: await uploaded(club.banner) });
+export const saveAchievement = (achievement) => post("/achievement", achievement);
+export const removeAchievement = (id) => post("/achievement-remove", { id });
 export const askToJoin = (form) => post("/join", form);
+export const submitIdea = async (idea) => post("/idea", { ...idea, logo: await uploaded(idea.logo), banner: await uploaded(idea.banner) });
+export const voteIdea = (id, vote) => post("/vote", { id, vote });
+export const removeIdea = (id) => post("/idea-remove", { id });
 export const decide = (id, status) => post("/decide", { id, status });
 export const markSeen = (ids) => post("/seen", { ids });
+
+// The two ideas to show: the one with the highest score, and the newest of the others. Of equal scores the oldest wins.
+export function featuredIdeas(ideas)
+{
+	if (ideas.length === 0) return [];
+	const top = ideas.reduce((best, idea) => (idea.score > best.score || (idea.score === best.score && idea.at < best.at) ? idea : best));
+	const others = ideas.filter((idea) => idea !== top);
+	if (others.length === 0) return [{ label: "Most upvoted", idea: top }];
+	return [{ label: "Most upvoted", idea: top }, { label: "Newest", idea: others.reduce((latest, idea) => (idea.at > latest.at ? idea : latest)) }];
+}
 
 export const isSameClub = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();

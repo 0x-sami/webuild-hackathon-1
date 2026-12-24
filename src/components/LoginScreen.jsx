@@ -1,13 +1,16 @@
 import { useState } from "react";
-import { loadAccount, logInAsAdmin, useAccount } from "../lib/account";
+import { loadAccount, logInAsAdmin, logInAsSparkler, useAccount } from "../lib/account";
 import { theme } from "../lib/theme";
+import { TONAL } from "./Poster";
 
 const PROBLEMS = {
 	denied: "You cancelled the login. Nothing was shared.",
 	expired: "That login took too long or was opened twice. Try again.",
+	banned: "This account is banned from SPARK.",
 	failed: "42 didn't confirm the login. Try again in a moment.",
 };
 const COLORS = theme();
+const OTHER = `${TONAL} h-12!`;
 // Widths of a bar, a gap, a bar and so on. Decoration only: it is not a code that scans.
 const WIDTHS = [2, 1, 1, 2, 3, 2, 1, 1, 4, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 4, 2, 1, 1, 2, 3, 1, 1, 3, 1, 1, 2, 2, 1, 4, 1, 1, 2, 1, 1, 3, 2, 2, 1, 1, 3, 1, 2, 3, 1, 1, 1, 2, 2, 1, 1, 2];
 // 42's logo, from Simple Icons.
@@ -39,23 +42,31 @@ function Barcode({ as: Tag = "button", children, ...props })
 function LoginScreen()
 {
 	const { status, configured, clubs } = useAccount();
-	const [admin, setAdmin] = useState(false);
+	// Which password is asked for: "admin", "sparklers", or null for the login with 42.
+	const [mode, setMode] = useState(null);
 	const [club, setClub] = useState("");
 	const [password, setPassword] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState(null);
 	const offline = status === "offline";
 	const problem = error ? error : offline ? "The server can't be reached right now."
-		: admin ? null
+		: mode ? null
 		: configured ? PROBLEMS[new URLSearchParams(location.search).get("login")]
 		: "Login with 42 isn't set up yet. Add FORTYTWO_UID and FORTYTWO_SECRET to .env on the server.";
+
+	const choose = (next) =>
+	{
+		setMode(next);
+		setError(null);
+		setPassword("");
+	};
 
 	const submit = async (e) =>
 	{
 		e.preventDefault();
 		setBusy(true);
 		setError(null);
-		try { await logInAsAdmin(club, password); }
+		try { await (mode === "admin" ? logInAsAdmin(club, password) : logInAsSparkler(password)); }
 		catch (failure)
 		{
 			setError(failure.message);
@@ -76,27 +87,31 @@ function LoginScreen()
 						{problem && <p role="alert" className="mx-6 mb-6 rounded-2xl bg-(--error-container) px-4 py-3 text-(--on-error-container)">{problem}</p>}
 					</div>
 					<div className="entry-stub p-6">
-						{admin && !offline ? (
+						{mode && !offline ? (
 							<form onSubmit={submit} className="flex h-full flex-col gap-2">
 								<div className="flex min-h-0 flex-1 gap-2">
-									<select required autoFocus aria-label="Your club" value={club} onChange={(e) => setClub(e.target.value)} className="w-2/5 min-w-0 rounded-xl border border-(--outline) bg-white px-2 text-base outline-none focus:ring-2 focus:ring-(--accent)">
+									{mode === "admin" && <select required autoFocus aria-label="Your club" value={club} onChange={(e) => setClub(e.target.value)} className="w-2/5 min-w-0 rounded-xl border border-(--outline) bg-white px-2 text-base outline-none focus:ring-2 focus:ring-(--accent)">
 										<option value="" disabled>Your club</option>
 										{clubs.map((name) => <option key={name}>{name}</option>)}
-									</select>
-									<input type="password" required autoComplete="current-password" aria-label="Admin password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="min-w-0 flex-1 border border-(--outline) bg-white px-3 text-base outline-none focus:ring-2 focus:ring-(--accent)" />
+									</select>}
+									<input key={mode} type="password" required autoFocus={mode === "sparklers"} autoComplete="current-password" aria-label={mode === "admin" ? "Admin password" : "Sparklers password"} placeholder={mode === "admin" ? "Password" : "Sparklers password"} value={password} onChange={(e) => setPassword(e.target.value)} className="min-w-0 flex-1 border border-(--outline) bg-white px-3 text-base outline-none focus:ring-2 focus:ring-(--accent)" />
 								</div>
 								<button type="submit" disabled={busy} className="press min-h-0 flex-1 bg-(--accent) font-semibold text-(--on-accent)">{busy ? "Logging in" : "Log in"}</button>
 							</form>
 						)
 							: offline ? <Barcode type="button" onClick={loadAccount}>Try again</Barcode>
-							: configured ? <Barcode as="a" href="/auth/login">{LOGO_42}Log in with 42</Barcode>
+							: configured ? <Barcode as="a" href="/auth/login">{LOGO_42}Sign in with intra</Barcode>
 							: <Barcode type="button" disabled>Not ready yet</Barcode>}
 					</div>
 				</div>
 				{!offline && (
-					<button type="button" onClick={() => { setAdmin(!admin); setError(null); setPassword(""); }} className="press h-11 px-5 font-semibold text-(--accent)">
-						{admin ? "Log in with 42 instead" : "Admin login"}
-					</button>
+					<div className="grid w-full max-w-sm gap-2 short:max-w-2xl short:grid-cols-3">
+						{mode && <button type="button" onClick={() => choose(null)} className={OTHER}>Sign in with intra</button>}
+						{mode !== "admin" && <button type="button" onClick={() => choose("admin")} className={OTHER}>Admin login</button>}
+						{/* There is no staff side yet. */}
+						<button type="button" disabled className={`${OTHER} opacity-60`}>Staff login <span className="text-sm font-normal">Coming later</span></button>
+						{mode !== "sparklers" && <button type="button" onClick={() => choose("sparklers")} className={OTHER}>Sparklers login</button>}
+					</div>
 				)}
 			</div>
 		</main>

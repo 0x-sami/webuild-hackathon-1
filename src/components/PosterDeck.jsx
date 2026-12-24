@@ -349,7 +349,7 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 						<article className={`${FACE} items-start justify-end bg-(--surface-high)! p-6`}>
 							<h2 className="display text-4xl"><span className="title-words whitespace-normal!">{empty ? onCreate ? "Make the first poster" : "Nothing planned yet" : "You're all caught up"}</span></h2>
 							<p className="mt-3 text-lg leading-snug text-(--soft-ink)">
-								{empty ? onCreate ? "Add a photo, pick a shape and a colour, and tell people when to come." : "New events show up here." : "You've been through every poster. Your tickets are in My Space, in the menu under your photo."}
+								{empty ? onCreate ? "Add a photo, pick a shape and a colour, and tell people when to come." : "New events show up here." : "You've been through every poster. Your tickets are under Tickets, in the bar below."}
 							</p>
 							{(!empty || onCreate) && <button type="button" onClick={empty ? onCreate : onRestart} className={`${FILLED} mt-6`}>{empty ? "Create a poster" : "Look again"}</button>}
 						</article>
