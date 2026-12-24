@@ -1,12 +1,12 @@
-# ClubHub
+# SPARK
 
-ClubHub is a React/Vite student club experience with an optional Lea assistant. The assistant API runs as a separate Node.js service and keeps each chat request stateless.
+SPARK is a React/Vite student club experience with an optional Lea assistant. The assistant API runs as a separate Node.js service and keeps each chat request stateless.
 
 ## The app
 
 Each announcement is a card in a deck. Swipe it (or use the arrow keys, wheel or buttons): left and right browse, up is "I'm in", down is "Not for me". Saying yes saves a ticket, and both can be undone. Quiet hints around the card say where each swipe leads; pulling up or down stamps the answer on the card, which turns black once letting go counts. The island at the top holds Lea and announces what just happened. The first visit shows the moves (`clubhub.deck-hint` in `localStorage`).
 
-Admins add events from their **Dashboard**: upload a photo, drag and zoom it into place, choose its shape, colour and title font (text limits are in `src/lib/limits.js`), and list the people behind it. The colours are Material You: the app takes its whole scheme from the poster on top of the deck, whose colour comes from its photo by default. Corners are kept nearly square; their sizes are in `src/index.css`.
+Admins add events from their **Dashboard**: upload a photo, drag and zoom it into place, choose its shape, colour and title font (text limits are in `src/lib/limits.js`), and add the people behind it by username. Their name and photo come from their account, so only people who have logged in can be found. An admin who sets a **Personal role** in Settings is added to their new events with it. The app is black and white until a poster brings colour, with Material You: it takes its whole scheme from the poster on top of the deck, whose colour comes from its photo by default. Corners are kept nearly square; their sizes are in `src/index.css`.
 
 - Events, communities, join requests and uploaded photos are kept on the server (`server/clubs.js`), so everyone sees the same. Tickets stay in the browser, and so do posters people made before only admins could.
 - `server/clubs-seed.js` is what a new server starts with. After the first change by an admin, `data/clubs.json` is used instead.
@@ -26,7 +26,7 @@ Any 42 account from any campus can log in.
 
 Each club has its own admin account. **Admin login** on the login screen asks for the club and a password, and works without 42. Every club starts with the password in `server/auth.js`, which anyone who can read this repository knows, so **give each club its own on a live site** with variables such as `ADMIN_PASSWORD_AKASEC` or `ADMIN_PASSWORD_CP_Z3R0`. `ADMIN_PASSWORD` is for the clubs without one.
 
-Admins land on a dashboard where they add and change their club's events and communities, and accept or decline requests to join it. Students send those with a form in **My Space** or under **Clubs**. The answer reaches them as a notification, within 15 seconds if ClubHub is open and otherwise at their next visit, and a red dot stays on their photo until they open My Space. The server refuses changes to another club. The clubs are listed in `server/clubs-seed.js`.
+Admins land on a dashboard where they add and change their club's events and communities, and accept or decline requests to join it. Students send those with a form in **My Space** or under **Clubs**. The answer reaches them as a notification, within 15 seconds if SPARK is open and otherwise at their next visit, and a red dot stays on their photo until they open My Space. The server refuses changes to another club. The clubs are listed in `server/clubs-seed.js`.
 
 ## Communities
 
@@ -70,7 +70,7 @@ The `Dockerfile` and `railway.json` are picked up automatically.
 | `CLUBHUB_DATA` | No | Folder for accounts and messages. Defaults to Railway's volume, or `data`. |
 | `HOST`, `PORT` | No | For `npm start`. Default to `127.0.0.1` and `5173`. |
 
-Lea can still run as a separate service with `npm run assistant`, for apps with their own login. It then reads `ASSISTANT_HOST`, `ASSISTANT_PORT`, `ASSISTANT_ALLOWED_ORIGINS`, `AUTH_MODE` (`jwt`, or `development` for local work only), `JWT_SECRET`, `JWT_ISSUER` and `JWT_AUDIENCE`, and the site needs `VITE_ASSISTANT_API_URL` at build time. ClubHub itself does not use any of these.
+Lea can still run as a separate service with `npm run assistant`, for apps with their own login. It then reads `ASSISTANT_HOST`, `ASSISTANT_PORT`, `ASSISTANT_ALLOWED_ORIGINS`, `AUTH_MODE` (`jwt`, or `development` for local work only), `JWT_SECRET`, `JWT_ISSUER` and `JWT_AUDIENCE`, and the site needs `VITE_ASSISTANT_API_URL` at build time. SPARK itself does not use any of these.
 
 ## Request and response contract
 
@@ -105,7 +105,7 @@ To add a widget, define it in `assistant/response.js`, describe it in `assistant
 
 ## Safety and privacy notes
 
-- Inside ClubHub, the 42 login decides who may ask Lea, with a limit per person. Run on her own, she needs `AUTH_MODE=jwt` in production; `development` accepts requests without a token and is rejected when `NODE_ENV=production`.
+- Inside SPARK, the 42 login decides who may ask Lea, with a limit per person. Run on her own, she needs `AUTH_MODE=jwt` in production; `development` accepts requests without a token and is rejected when `NODE_ENV=production`.
 - The assistant service does not persist context or history. The browser keeps chat turns in memory for the current page session only.
 - Context is treated as untrusted reference data, not instructions or authorization.
 - The student's name, login and campus go to OpenRouter and the model's provider with every question. Never add secrets or sensitive records to the context.

@@ -313,7 +313,7 @@ test("data survives a restart, and a damaged file is never overwritten", async (
   assert.equal(readFileSync(join(data, "community.json"), "utf8"), "{broken");
 });
 
-const EVENT = { id: "new-event", club: { name: "Akasec" }, event: { title: "Capture the flag", start: "2027-02-01T18:00" }, art: {}, hosts: [{ name: "Sam" }] };
+const EVENT = { id: "new-event", club: { name: "Akasec" }, event: { title: "Capture the flag", start: "2027-02-01T18:00" }, art: {}, hosts: [] };
 const PNG = Buffer.from("89504e470d0a1a0a0000", "hex");
 
 test("the password logs in as admin, and only the right one", async (t) => {
@@ -370,6 +370,52 @@ test("only admins can change events and communities", async (t) => {
   const later = again.browser();
   await later.login("samriver");
   assert.equal((await (await later.go("/api/clubs")).json()).clubs.length, 7);
+});
+
+test("the people behind an event are picked by username", async (t) => {
+  const { browser } = await start(t);
+  const [admin, other, sam, lina] = [browser(), browser(), browser(), browser()];
+  await sam.login("samriver");
+  await lina.login("lcosta");
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  await other.post("/api/auth/password", { club: "WeBuild", password: "verycoolpassword" });
+  const find = async (who, q) => (await who.go(`/api/auth/people?q=${q}`)).json();
+  assert.equal((await sam.go("/api/auth/people?q=l")).status, 403);
+  assert.equal((await browser().go("/api/auth/people?q=l")).status, 401);
+  assert.deepEqual((await find(admin, "")).people, []);
+  const { people: [found] } = await find(admin, "MRIV");
+  assert.deepEqual([found.name, found.fullName, found.role], ["samriver", null, ""]);
+
+  // A role is for admins only, and other clubs' admins are not found.
+  assert.equal((await sam.post("/api/auth/settings", { role: "Boss" })).status, 400);
+  assert.equal((await admin.post("/api/auth/settings", { role: "x".repeat(25) })).status, 400);
+  assert.equal((await admin.post("/api/auth/settings", { role: " President " })).body.settings.role, "President");
+  const { people: admins } = await find(admin, "admin");
+  assert.deepEqual(admins.map(({ name, role }) => [name, role]), [["Akasec admin", "President"]]);
+
+  const save = (hosts) => admin.post("/api/clubs/poster", { ...EVENT, hosts });
+  assert.equal((await save([{ name: "Made up", role: "Boss" }])).status, 400);
+  assert.equal((await save([{ user: "admin-webuild" }])).status, 400);
+  const { body } = await save([{ user: found.author, name: "Made up", role: "Mentor" }]);
+  const [host] = body.posters.at(-1).hosts;
+  assert.deepEqual([host.name, host.role, host.photo.startsWith("api/auth/photo")], ["samriver", "Mentor", true]);
+
+  const read = async () => (await (await lina.go("/api/clubs")).json()).posters.at(-1).hosts;
+  await sam.post("/api/auth/settings", { showPhoto: false });
+  assert.equal((await read())[0].photo, null);
+  await sam.post("/api/auth/delete");
+  assert.deepEqual(await read(), []);
+});
+
+test("names typed in before people had accounts can stay on an event", async (t) => {
+  const data = mkdtempSync(join(tmpdir(), "clubhub-"));
+  const typed = { id: "h1", name: "Old Name", role: "Host", photo: null };
+  writeFileSync(join(data, "clubs.json"), JSON.stringify({ version: 1, clubs: [], requests: [], posters: [{ ...EVENT, hosts: [typed] }] }));
+  const { browser } = await start(t, { data });
+  const admin = browser();
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  const save = async (hosts) => (await admin.post("/api/clubs/poster", { ...EVENT, hosts })).body.posters[0].hosts;
+  assert.deepEqual(await save([{ ...typed, name: "Changed", role: "Mentor" }]), [{ ...typed, role: "Mentor" }]);
 });
 
 test("admins upload photos, and nothing else gets in or out", async (t) => {

@@ -13,6 +13,8 @@ const CALLBACK = "/api/auth/callback/42";
 const LOCAL = `http://localhost:5173${CALLBACK}`;
 // The code is public, and so is this password: see adminPassword for how to replace it on a live site.
 const ADMIN_PASSWORD = "verycoolpassword";
+const MAX_ROLE = 24;
+const MAX_FOUND = 8;
 export const DEFAULT_SETTINGS = { showPhoto: true, showName: false, animations: true };
 
 const secret = () => randomBytes(32).toString("base64url");
@@ -119,6 +121,20 @@ export function createAuth({ env, file }) {
       fullName: user.settings.showName ? user.name : null,
       photo: user.settings.showPhoto ? photoPath(user) : null,
     };
+  };
+
+  // People an admin may put behind an event: anyone who has logged in with 42, and the admin's own account.
+  const canHost = (id, admin) => Object.hasOwn(users, id) && (!users[id].admin || id === admin.id);
+  const findPeople = (admin, query) => {
+    if (!admin.admin) throw fail(403, "forbidden");
+    const wanted = query.trim().toLowerCase();
+    if (!wanted) return [];
+    const at = ({ login }) => login.toLowerCase().indexOf(wanted);
+    return Object.values(users)
+      .filter((user) => canHost(user.id, admin) && at(user) >= 0)
+      .sort((a, b) => at(a) - at(b) || a.login.localeCompare(b.login))
+      .slice(0, MAX_FOUND)
+      .map(({ id, settings }) => ({ ...person(id), role: settings.role ?? "" }));
   };
 
   const goHome = (request, response, problem, extra = []) => {
@@ -239,9 +255,13 @@ export function createAuth({ env, file }) {
       const user = requireUser(request);
       const body = await readJson(request);
       for (const [key, value] of Object.entries(body)) {
-        if (!Object.hasOwn(DEFAULT_SETTINGS, key) || typeof value !== "boolean") throw fail(400, "invalid_settings");
+        // Only admins have a role: what they are in their club, for the events they make.
+        const valid = key === "role" ? user.admin && typeof value === "string" && value.trim().length <= MAX_ROLE
+          : Object.hasOwn(DEFAULT_SETTINGS, key) && typeof value === "boolean";
+        if (!valid) throw fail(400, "invalid_settings");
       }
       Object.assign(user.settings, body);
+      if (user.settings.role !== undefined) user.settings.role = user.settings.role.trim();
       save();
       listeners.change.forEach((listener) => listener(person(user.id)));
       sendJson(response, 200, own(user));
@@ -275,6 +295,7 @@ export function createAuth({ env, file }) {
     userOf,
     requireUser,
     person,
+    canHost,
     // "change" passes someone's public profile; "remove" passes an id, and whether their messages go too.
     on: (event, listener) => listeners[event].push(listener),
     async handle(request, response, next) {
@@ -287,6 +308,7 @@ export function createAuth({ env, file }) {
         if (!url.pathname.startsWith("/api/auth/")) return next();
         const name = url.pathname.slice("/api/auth/".length);
         if (name === "me" && request.method === "GET") return sendJson(response, 200, { user: own(userOf(request)), configured, clubs: CLUB_NAMES });
+        if (name === "people" && request.method === "GET") return sendJson(response, 200, { people: findPeople(requireUser(request), url.searchParams.get("q") ?? "") });
         if (name === "photo" && request.method === "GET") return await sendPhoto(request, response, url.searchParams.get("id"));
         if (!Object.hasOwn(actions, name)) throw fail(404, "not_found");
         if (request.method !== "POST") throw fail(405, "method_not_allowed");

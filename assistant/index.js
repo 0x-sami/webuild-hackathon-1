@@ -151,7 +151,7 @@ export function startAssistantServer(env = process.env) {
   const port = Number(env.ASSISTANT_PORT ?? 8787);
   const host = env.ASSISTANT_HOST ?? "127.0.0.1";
   server.listen(port, host, () => {
-    console.info(`ClubHub assistant listening on http://${host}:${port}`);
+    console.info(`SPARK assistant listening on http://${host}:${port}`);
   });
   return server;
 }

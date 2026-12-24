@@ -122,7 +122,7 @@ export const blankPoster = () => ({
 	club: { name: "", description: "", about: "" },
 	event: { title: "", summary: "", details: "", start: "", location: "" },
 	art: { kind: "photo", drawing: "robot", photo: null, shape: "full", x: 50, y: 50, zoom: 1 },
-	hosts: [{ id: newId(), name: "", role: "", photo: null }],
+	hosts: [],
 });
 
 const format = (options) =>

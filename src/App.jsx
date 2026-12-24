@@ -17,7 +17,7 @@ import ProfileMenu from "./components/ProfileMenu";
 import ProfileView from "./components/ProfileView";
 import SettingsView from "./components/SettingsView";
 import ViewPanel from "./components/ViewPanel";
-import { loadAccount, logOut, useAccount } from "./lib/account";
+import { asHost, asPerson, loadAccount, logOut, useAccount } from "./lib/account";
 import { clubsNow, GENERAL, markSeen, refreshClubs, removeEvent, saveEvent, useClubs } from "./lib/clubs";
 import { leaContext } from "./lib/lea";
 import { reducedMotion } from "./lib/motion";
@@ -49,7 +49,7 @@ function savedTickets(userId)
 	}
 }
 
-function ClubHub({ user })
+function Spark({ user })
 {
 	const { posters: own, ready } = usePosters();
 	const { clubs, posters: events, requests, status } = useClubs();
@@ -138,7 +138,12 @@ function ClubHub({ user })
 		return () => document.removeEventListener("visibilitychange", refresh);
 	}, []);
 
-	useEffect(() => { document.querySelector("meta[name=theme-color]").content = colors["--bg"]; }, [colors]);
+	useEffect(() =>
+	{
+		const meta = document.querySelector("meta[name=theme-color]");
+		meta.content = colors["--bg"];
+		return () => { meta.content = theme(DEFAULT_SEED)["--bg"]; };
+	}, [colors]);
 
 	// Someone waiting for a club hears about it without reloading.
 	useEffect(() =>
@@ -199,7 +204,10 @@ function ClubHub({ user })
 	const create = () =>
 	{
 		setNotice(null);
-		setEditing({ isNew: true, poster: { ...blankPoster(), club: { name: user.club, description: "", about: "" }, hosts: [] } });
+		// An admin with a role is behind their own events, until they take themselves off.
+		const { role } = user.settings;
+		const hosts = role ? [asHost({ ...asPerson(user), role })] : [];
+		setEditing({ isNew: true, poster: { ...blankPoster(), club: { name: user.club, description: "", about: "" }, hosts } });
 	};
 
 	const edit = (poster) =>
@@ -320,7 +328,7 @@ function App()
 {
 	const { status, user } = useAccount();
 	if (status === "loading") return null;
-	return user ? <ClubHub key={user.id} user={user} /> : <LoginScreen />;
+	return user ? <Spark key={user.id} user={user} /> : <LoginScreen />;
 }
 
 export default App;

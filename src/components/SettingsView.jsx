@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { changeSettings, deleteAccount, logOut } from "../lib/account";
+import { LIMITS } from "../lib/limits";
+import Field from "./Field";
 import { DANGER, FILLED, TONAL } from "./Poster";
 
 const HEADING = "display mt-10 mb-3 px-2 text-2xl";
@@ -22,6 +24,8 @@ function SettingsView({ user })
 	const [error, setError] = useState(null);
 	const [deleting, setDeleting] = useState(false);
 	const { settings } = user;
+	const saved = settings.role ?? "";
+	const [role, setRole] = useState(saved);
 
 	const run = async (task) =>
 	{
@@ -41,6 +45,17 @@ function SettingsView({ user })
 			<h3 className={HEADING}>What others see</h3>
 			<Switch label="Show my photo" hint="In Communities and Threads. When off, people see the start of your login." on={settings.showPhoto} disabled={busy} onChange={change("showPhoto")} />
 			<Switch label="Show my full name" hint={`Adds "${user.name}" after your login.`} on={settings.showName} disabled={busy} onChange={change("showName")} />
+
+			{user.admin && (
+				<>
+					<h3 className={HEADING}>Your role</h3>
+					<form onSubmit={(e) => { e.preventDefault(); run(() => changeSettings({ role: role.trim() })); }} className="flex items-end gap-2 rounded-3xl bg-(--surface-high) p-5">
+						<Field label="Personal role" maxLength={LIMITS.hostRole} placeholder="President" value={role} onChange={setRole} className="min-w-0 flex-1" />
+						<button type="submit" disabled={busy || role.trim() === saved} className={`${FILLED} disabled:opacity-40`}>{role.trim() === saved && saved ? "Saved" : "Save"}</button>
+					</form>
+					<p className="mt-2 px-2 text-sm text-(--soft-ink)">With a role, you're added to "Who's behind it" on every new event you make.</p>
+				</>
+			)}
 
 			<h3 className={HEADING}>Display</h3>
 			<Switch label="Animations" hint="Moving posters and entrances. Always off if your device asks for less motion." on={settings.animations} disabled={busy} onChange={change("animations")} />
