@@ -12,9 +12,9 @@ function PosterTile({ poster, onDetails })
 				type="button"
 				onClick={() => onDetails(poster)}
 				style={theme(poster.seed)}
-				className="flex aspect-[3/4.3] rounded-2xl w-full flex-col overflow-hidden border border-(--line) bg-(--surface) text-left text-(--ink) transition-colors hover:bg-(--tonal)"
+				className="flex aspect-[3/4.3] rounded-2xl w-full flex-col press overflow-hidden bg-(--surface-high) text-left text-(--ink)"
 			>
-				<PosterCard poster={poster} still className="relative min-h-0 w-full flex-1 border-b border-(--line)" />
+				<PosterCard poster={poster} still className="relative min-h-0 w-full flex-1" />
 				<span className="w-full p-2.5 pb-1.5">
 					<span className="display line-clamp-1 text-lg leading-tight">{poster.club.name}</span>
 					<span className="mt-0.5 line-clamp-1 text-sm text-(--soft-ink)">{poster.event.title}</span>

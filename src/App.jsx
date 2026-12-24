@@ -68,6 +68,8 @@ function ClubHub({ user })
 
 	const queue = useMemo(() => posters.filter(({ id }) => !joined.includes(id) && !passed.includes(id)), [posters, joined, passed]);
 	const current = queue.find(({ id }) => id === currentId) ?? queue[0];
+	// Material You: the whole app takes its colours from the poster on top.
+	const colors = theme(current?.seed ?? DEFAULT_SEED);
 	const details = posters.find(({ id }) => id === detailsId) ?? null;
 	const handled = posters.find(({ id }) => id === notice?.posterId);
 	const tickets = posters.filter(({ id }) => joined.includes(id)).length;
@@ -130,6 +132,8 @@ function ClubHub({ user })
 		document.addEventListener("visibilitychange", refresh);
 		return () => document.removeEventListener("visibilitychange", refresh);
 	}, []);
+
+	useEffect(() => { document.querySelector("meta[name=theme-color]").content = colors["--bg"]; }, [colors]);
 
 	const closeDetails = useCallback(() => setDetailsId(null), []);
 	const openDetails = ({ id }) => setDetailsId(id);
@@ -202,7 +206,7 @@ function ClubHub({ user })
 	];
 
 	return (
-		<main style={theme(current?.seed ?? DEFAULT_SEED)} className="relative h-dvh min-w-80 overflow-clip bg-(--surface) text-(--ink)">
+		<main style={colors} className="dynamic relative h-dvh min-w-80 overflow-clip bg-(--bg) text-(--ink)">
 			{ready && status !== "loading" && (
 				<div inert={view !== "posters"} className="appear">
 					<PosterDeck

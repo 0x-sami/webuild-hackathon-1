@@ -1,4 +1,4 @@
-import { Hct, QuantizerCelebi, SchemeTonalSpot, Score, TonalPalette, argbFromHex, hexFromArgb } from "@material/material-color-utilities";
+import { Hct, QuantizerCelebi, SchemeMonochrome, SchemeTonalSpot, Score, TonalPalette, argbFromHex, hexFromArgb } from "@material/material-color-utilities";
 
 export const DEFAULT_SEED = "#7C6BC4";
 export const SEEDS = ["#E8825A", "#D4709B", "#A673C9", "#6C6BD0", "#4F9BC4", "#3FA39B", "#4FA47A", "#C99A2E"];
@@ -7,58 +7,53 @@ const GRAY = "#8E8E8E";
 const GRAY_BELOW = 14;
 const cache = new Map();
 
-const PAPER = "#F7F6F2";
-const LINE = "#C9C7C0";
-const INK = "#111111";
-const WHITE = "#FFFFFF";
-
-// Everything is printed on the same paper in black. Each poster adds one ink, taken from its seed
-// colour and used only for its picture, its ticket and small marks. The tone is fixed, so black text
-// is readable on any colour a user picks. `a` and `b` are the steps the drawings are made of.
+// Material You: a whole colour scheme made from one seed colour. The app takes its seed from the poster on
+// top of the deck; posters, clubs and tickets bring their own. The tones are fixed by Material, so text is
+// readable on any colour a user picks. `--art`, `--a…` and `--b…` are the steps the drawings are made of.
 export function theme(seed)
 {
 	const key = /^#[0-9a-f]{6}$/i.test(seed) ? seed : DEFAULT_SEED;
 	if (!cache.has(key))
 	{
-		const { hue, chroma } = Hct.fromInt(argbFromHex(key));
-		const ink = TonalPalette.fromHueAndChroma(hue, chroma < 8 ? chroma : Math.min(52, Math.max(44, chroma)));
+		const source = Hct.fromInt(argbFromHex(key));
+		// Tonal Spot would invent a colour for a grey seed.
+		const Scheme = source.chroma < 8 ? SchemeMonochrome : SchemeTonalSpot;
+		const scheme = new Scheme(source, false, 0);
+		const role = (name) => hexFromArgb(scheme[name]);
+		const ink = TonalPalette.fromHueAndChroma(source.hue, source.chroma < 8 ? source.chroma : Math.min(52, Math.max(44, source.chroma)));
 		const tone = (value) => hexFromArgb(ink.tone(value));
 
 		cache.set(key,
 		{
-			"--bg": PAPER,
-			"--ink": INK,
-			"--line": LINE,
-			"--soft-ink": "#565654",
-			"--accent": INK,
-			"--on-accent": WHITE,
-			"--tonal": "#ECEAE4",
-			"--surface": WHITE,
-			"--surface-high": PAPER,
-			"--card": tone(80),
-			"--n99": WHITE,
-			"--a15": INK, "--a30": INK, "--a40": INK,
+			"--bg": role("surface"),
+			"--surface": role("surfaceContainerLow"),
+			"--surface-high": role("surfaceContainerHigh"),
+			"--ink": role("onSurface"),
+			"--soft-ink": role("onSurfaceVariant"),
+			"--line": role("outlineVariant"),
+			"--outline": role("outline"),
+			"--accent": role("primary"),
+			"--on-accent": role("onPrimary"),
+			"--card": role("primaryContainer"),
+			"--on-card": role("onPrimaryContainer"),
+			"--tonal": role("secondaryContainer"),
+			"--on-tonal": role("onSecondaryContainer"),
+			"--tertiary": role("tertiaryContainer"),
+			"--on-tertiary": role("onTertiaryContainer"),
+			"--error": role("error"),
+			"--on-error": role("onError"),
+			"--error-container": role("errorContainer"),
+			"--on-error-container": role("onErrorContainer"),
+			"--art": tone(80),
+			"--n99": tone(99),
+			"--a30": tone(25), "--a40": tone(35),
 			"--a50": tone(56), "--a60": tone(63), "--a65": tone(69), "--a70": tone(69),
 			"--a80": tone(80), "--a85": tone(85), "--a90": tone(88), "--a95": tone(93),
-			"--b30": INK, "--b50": tone(56), "--b65": tone(69), "--b70": tone(63),
-			"--b80": WHITE, "--b85": tone(80), "--b90": tone(93), "--b95": WHITE,
+			"--b50": tone(56), "--b65": tone(69), "--b70": tone(63),
+			"--b80": tone(99), "--b85": tone(80), "--b90": tone(93), "--b95": tone(99),
 		});
 	}
 	return cache.get(key);
-}
-
-// The login page: off-white paper and one soft Material You accent, made from the seed.
-export function materialTheme(seed = DEFAULT_SEED)
-{
-	const scheme = new SchemeTonalSpot(Hct.fromInt(argbFromHex(seed)), false, 0);
-	return {
-		"--paper": PAPER,
-		"--line": LINE,
-		"--ink": INK,
-		"--accent": hexFromArgb(scheme.primaryFixed),
-		"--error-container": hexFromArgb(scheme.errorContainer),
-		"--on-error-container": hexFromArgb(scheme.onErrorContainer),
-	};
 }
 
 // The most characteristic colours of a picture, best first.

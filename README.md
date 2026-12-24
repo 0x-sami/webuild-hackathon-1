@@ -6,11 +6,11 @@ ClubHub is a React/Vite student club experience with an optional Lea assistant. 
 
 Each announcement is a card in a deck. Swipe it (or use the arrow keys, wheel or buttons): left and right browse, up is "I'm in", down is "Not for me". Saying yes saves a ticket, and both can be undone. Quiet hints around the card say where each swipe leads; pulling up or down stamps the answer on the card, which turns black once letting go counts. The island at the top holds Lea and announces what just happened. The first visit shows the moves (`clubhub.deck-hint` in `localStorage`).
 
-Admins add events from their **Dashboard**: upload a photo, drag and zoom it into place, choose its shape, colour and title font (text limits are in `src/lib/limits.js`), and list the people behind it. Pages are black on off-white; each poster adds one soft colour, taken from the photo by default.
+Admins add events from their **Dashboard**: upload a photo, drag and zoom it into place, choose its shape, colour and title font (text limits are in `src/lib/limits.js`), and list the people behind it. The colours are Material You: the app takes its whole scheme from the poster on top of the deck, whose colour comes from its photo by default. Corners are kept nearly square; their sizes are in `src/index.css`.
 
 - Events, communities, join requests and uploaded photos are kept on the server (`server/clubs.js`), so everyone sees the same. Tickets stay in the browser, and so do posters people made before only admins could.
 - `server/clubs-seed.js` is what a new server starts with. After the first change by an admin, `data/clubs.json` is used instead.
-- `src/lib/theme.js` turns a colour into a poster's ink and `src/lib/fonts.js` lists the title fonts, matched by capital height so every title looks the same size; `src/components/PosterCard.jsx` draws the picture side of a poster and `PosterEditor.jsx` edits it.
+- `src/lib/theme.js` turns one colour into a Material 3 colour scheme and `src/lib/fonts.js` lists the title fonts, matched by capital height so every title looks the same size; `src/components/PosterCard.jsx` draws the picture side of a poster and `PosterEditor.jsx` edits it.
 - With `prefers-reduced-motion`, cards are still and swap without animation.
 
 ## Logging in

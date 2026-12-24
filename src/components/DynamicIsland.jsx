@@ -9,9 +9,9 @@ import ChatWindow from "./ChatWindow";
 
 gsap.registerPlugin(useGSAP);
 
-// The island is one white shape cut out of a box the size of the open chat. Only the cut-out changes.
+// The island is one shape cut out of a box the size of the open chat. Only the cut-out changes.
 const CLIP = "inset(0 calc(50% - var(--w) * 0.5px) calc(100% - var(--h) * 1px) round calc(var(--r) * 1px))";
-const IDLE = { "--w": 104, "--h": 40, "--r": 20 };
+const IDLE = { "--w": 104, "--h": 40, "--r": 8 };
 
 function Notice({ notice: { text, saved }, poster, onOpen, onUndo })
 {
@@ -20,13 +20,13 @@ function Notice({ notice: { text, saved }, poster, onOpen, onUndo })
 	return (
 		<div className="flex h-full items-center gap-1 pr-2 pl-2.5">
 			<button type="button" onClick={onOpen} aria-label={`Details for ${poster.event.title}`} className="flex h-full min-w-0 flex-1 items-center gap-3 text-left focus-visible:-outline-offset-8">
-				<span style={theme(poster.seed)} className="grid size-11 shrink-0 place-items-center rounded-full bg-(--card) text-xl font-semibold tracking-[-0.05em] text-(--ink)" aria-hidden="true">{eventDay(poster.event) || "?"}</span>
+				<span style={theme(poster.seed)} className="grid size-11 shrink-0 place-items-center rounded-md bg-(--card) text-xl font-semibold tracking-[-0.05em] text-(--on-card)" aria-hidden="true">{eventDay(poster.event) || "?"}</span>
 				<span className="min-w-0 leading-tight">
 					<span className="flex items-center gap-1.5 font-semibold"><Icon size={16} strokeWidth={3} aria-hidden="true" />{saved ? "Ticket saved" : "Skipped"}</span>
 					<span className="block truncate text-sm text-(--soft-ink)">{poster.event.title}</span>
 				</span>
 			</button>
-			<button type="button" onClick={onUndo} className="h-11 shrink-0 rounded-full bg-(--tonal) px-4 text-sm font-semibold hover:bg-(--line)">Undo</button>
+			<button type="button" onClick={onUndo} className="press h-11 shrink-0 bg-(--tonal) px-4 text-sm font-semibold text-(--on-tonal)">Undo</button>
 		</div>
 	);
 }
@@ -58,8 +58,8 @@ function DynamicIsland({ greeting = "Ask Lea", onSend, app, notice, poster, onOp
 		const size = () =>
 		{
 			const { offsetWidth: width, offsetHeight: height } = island.current;
-			if (mode === "chat") return { "--w": width, "--h": height, "--r": 36 };
-			if (mode === "notice") return { "--w": Math.min(width, 360), "--h": poster ? 64 : 48, "--r": poster ? 32 : 24 };
+			if (mode === "chat") return { "--w": width, "--h": height, "--r": 12 };
+			if (mode === "notice") return { "--w": Math.min(width, 360), "--h": poster ? 64 : 48, "--r": 12 };
 			return IDLE;
 		};
 		const show = (el, visible) =>
@@ -104,7 +104,7 @@ function DynamicIsland({ greeting = "Ask Lea", onSend, app, notice, poster, onOp
 					type="button"
 					onClick={() => setOpen(true)}
 					aria-label="Open chat"
-					className="absolute inset-x-0 top-0 mx-auto flex h-10 w-26 items-center justify-center rounded-full text-sm font-semibold focus-visible:-outline-offset-4"
+					className="press absolute inset-x-0 top-0 mx-auto flex h-10 w-26 items-center justify-center rounded-xl bg-(--tertiary) text-sm text-(--on-tertiary) font-semibold focus-visible:-outline-offset-4"
 				>
 					{greeting}
 				</button>

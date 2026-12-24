@@ -32,7 +32,7 @@ function DeckControl({ side, done, ref, className = "", ...props })
 		<button ref={ref} type="button" data-side={side} aria-label={label} className={`control relative z-30 h-11 min-w-11 text-(--soft-ink) hover:text-(--ink) ${className}`} {...props}>
 			<span key={done ?? "idle"} data-done={done ? side : undefined} className="flex size-full items-center justify-center gap-2 px-3 text-sm font-medium whitespace-nowrap">
 				{text
-					? <span className="control-key grid size-6 shrink-0 place-items-center rounded-md border border-(--line)"><Icon size={14} aria-hidden="true" /></span>
+					? <span className="control-key grid size-6 shrink-0 place-items-center rounded-md bg-(--tonal) text-(--on-tonal)"><Icon size={14} aria-hidden="true" /></span>
 					: <Icon size={28} strokeWidth={1.75} className="chevron shrink-0" aria-hidden="true" />}
 				{text}
 			</span>

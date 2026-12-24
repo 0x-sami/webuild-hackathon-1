@@ -59,7 +59,7 @@ function ChatWindow({ onClose, onSend = placeholderReply, app })
 	return (
 		<div className="flex h-full flex-col">
 			<header className="flex justify-end p-3">
-				<button type="button" onClick={onClose} aria-label="Close chat" className="grid size-11 place-items-center rounded-full bg-(--surface-high) hover:bg-(--tonal)">
+				<button type="button" onClick={onClose} aria-label="Close chat" className="press grid size-11 place-items-center bg-(--surface-high)">
 					<X size={18} strokeWidth={1.5} />
 				</button>
 			</header>

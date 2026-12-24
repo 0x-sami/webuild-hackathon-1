@@ -1,10 +1,10 @@
 import { useId } from "react";
 
-export const INPUT = "w-full border border-(--line) bg-(--surface) px-4 py-3.5 text-base outline-none transition-shadow placeholder:text-(--soft-ink)/80 focus:ring-2 focus:ring-(--accent)";
+export const INPUT = "w-full border border-(--outline) bg-(--surface) px-4 py-3.5 text-base outline-none transition-shadow placeholder:text-(--soft-ink)/80 focus:ring-2 focus:ring-(--accent)";
 
 export function Count({ value, max, className = "" })
 {
-	return <span className={`text-sm tabular-nums ${value.length >= max ? "font-semibold text-(--accent)" : "text-(--soft-ink)"} ${className}`}>{value.length}/{max}</span>;
+	return <span className={`text-sm tabular-nums ${value.length >= max ? "font-semibold text-(--error)" : "text-(--soft-ink)"} ${className}`}>{value.length}/{max}</span>;
 }
 
 function Field({ label, area = false, className = "", onChange, ...props })
