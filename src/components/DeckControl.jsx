@@ -3,8 +3,8 @@ import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, X } from "lucide-
 const LOOKS = {
 	up: { icon: ArrowUp, done: Check, text: "I'm in" },
 	down: { icon: ArrowDown, done: X, text: "Not for me" },
-	left: { icon: ChevronRight, label: "Next poster" },
-	right: { icon: ChevronLeft, label: "Previous poster" },
+	left: { icon: ChevronLeft, label: "Next poster" },
+	right: { icon: ChevronRight, label: "Previous poster" },
 };
 // Where each paper chad flies, in pixels.
 const CHADS = Array.from({ length: 28 }, (_, i) =>
