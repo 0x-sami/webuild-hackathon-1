@@ -33,8 +33,8 @@ function SparklersView()
 
 	return (
 		<main style={COLORS} className="relative h-dvh min-w-80 overflow-clip bg-(--bg) text-(--ink)">
-			<div ref={page} className="relative h-full overflow-y-auto overscroll-contain">
-				<PullToRefresh scroller={page} />
+			<PullToRefresh />
+			<div ref={page} data-page className="relative h-full overflow-y-auto overscroll-contain">
 				<div key={view} className="mx-auto max-w-4xl px-4 pt-5 pb-32">
 					<header className="mb-8 flex items-center gap-2">
 						<img src="/Logo.png" alt="" className="size-9 brightness-105 mix-blend-multiply" />

@@ -99,7 +99,7 @@ function DynamicIsland({ greeting = "Ask Lea", onSend, app, notice, poster, onOp
 				style={{ ...IDLE, clipPath: CLIP }}
 				className="pointer-events-auto relative mx-auto h-[min(100dvh-1.5rem,720px)] max-w-110 overflow-hidden bg-(--surface) text-(--ink)"
 			>
-				<div ref={chat} className="invisible h-full origin-top opacity-0">
+				<div ref={chat} data-no-pull className="invisible h-full origin-top opacity-0">
 					<ChatWindow onClose={() => setOpen(false)} onSend={onSend} app={{ ...app, onGo: (...place) => { setOpen(false); app.onGo(...place); } }} />
 				</div>
 				<div ref={message} role="status" className="invisible absolute inset-x-0 top-0 mx-auto max-w-90 opacity-0" style={{ height: last?.poster ? 64 : 48 }}>

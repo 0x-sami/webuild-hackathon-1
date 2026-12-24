@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LayoutGrid, LogOut, RefreshCw, Settings, UserRound } from "lucide-react";
+import { LayoutGrid, LogOut, Settings, UserRound } from "lucide-react";
 import { asPerson } from "../lib/account";
 import PersonAvatar from "./PersonAvatar";
 
@@ -79,12 +79,6 @@ function ProfileMenu({ user, active, news, onSelect, onLogOut })
 							</li>
 						))}
 						<li className="mt-2 border-t border-(--line) pt-2">
-							<button type="button" onClick={() => location.reload()} className={ROW}>
-								<RefreshCw size={22} strokeWidth={2} aria-hidden="true" />
-								Refresh
-							</button>
-						</li>
-						<li>
 							<button type="button" onClick={() => { close(); onLogOut(); }} className={ROW}>
 								<LogOut size={22} strokeWidth={2} aria-hidden="true" />
 								Log out

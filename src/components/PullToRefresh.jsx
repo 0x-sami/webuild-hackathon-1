@@ -4,50 +4,67 @@ import { RefreshCw } from "lucide-react";
 // How far to pull, in pixels, and how far the icon follows.
 const ENOUGH = 90;
 const FURTHEST = 130;
+// Pulling here means something else: forms, what is being typed, the chat with Lea, and the bar at the bottom.
+const NOT_HERE = "dialog, input, textarea, [data-no-pull], nav[aria-label=Sections]";
 
-// Pulling a page down from its top reloads the app. Browsers only do this themselves for pages that scroll as a
-// whole, and here every page scrolls on its own. `scroller` is a ref to the element that does.
-function PullToRefresh({ scroller })
+// Whether a finger landing on `element` at height `y` can pull the app down.
+function canPull(element, y)
+{
+	if (element.closest(NOT_HERE)) return false;
+	// Something scrolled down has to come back up first.
+	for (let at = element; at; at = at.parentElement) if (at.scrollTop > 0) return false;
+	const page = document.querySelector("[data-page]:not([inert])");
+	if (page) return page.scrollTop <= 0;
+	// On a poster, down is "Not for me", so there it has to start above the cards.
+	const cards = document.querySelector(".deck-cards");
+	return !cards || y < cards.getBoundingClientRect().top;
+}
+
+// Pulling down from the top reloads the app. Browsers only do this themselves for pages that scroll as a whole, and
+// here every page scrolls on its own, inside an element with `data-page`.
+function PullToRefresh()
 {
 	const icon = useRef(null);
 
 	useEffect(() =>
 	{
-		const page = scroller.current;
 		let start = null;
 		let pulled = 0;
 
 		const show = (distance) =>
 		{
 			pulled = distance;
-			const { style } = icon.current;
+			const { style, dataset } = icon.current;
 			style.transform = `translateY(${Math.min(distance, FURTHEST)}px) rotate(${distance * 2}deg)`;
 			style.opacity = Math.min(1, distance / ENOUGH);
-			icon.current.dataset.ready = distance >= ENOUGH;
+			dataset.ready = distance >= ENOUGH;
 		};
 		const stop = () =>
 		{
 			start = null;
 			if (pulled > 0) show(0);
 		};
-		// Something scrolled down inside the page has to come back up first. Forms on top of it are not part of it.
-		const atTop = (element) =>
-		{
-			if (element.closest("dialog")) return false;
-			for (let at = element; at && at !== page.parentElement; at = at.parentElement) if (at.scrollTop > 0) return false;
-			return true;
-		};
 		const onStart = ({ touches, target }) =>
 		{
 			stop();
-			if (touches.length === 1 && atTop(target)) start = { x: touches[0].clientX, y: touches[0].clientY };
+			const [{ clientX: x, clientY: y }] = touches;
+			if (touches.length === 1 && canPull(target, y)) start = { x, y, pulling: false };
 		};
-		const onMove = ({ touches, target }) =>
+		const onMove = (e) =>
 		{
 			if (!start) return;
-			const down = touches[0].clientY - start.y;
-			const across = Math.abs(touches[0].clientX - start.x);
-			if (touches.length > 1 || !atTop(target) || (pulled === 0 && across > Math.abs(down))) return stop();
+			if (e.touches.length > 1) return stop();
+			const down = e.touches[0].clientY - start.y;
+			const across = Math.abs(e.touches[0].clientX - start.x);
+			if (!start.pulling)
+			{
+				if (Math.max(Math.abs(down), across) < 4) return;
+				// The first movement decides: anything but down is scrolling or swiping.
+				if (down <= across) return stop();
+				start.pulling = true;
+			}
+			// Keeps Android from taking the gesture over, after which the page hardly hears of it.
+			if (e.cancelable) e.preventDefault();
 			show(Math.max(0, down));
 		};
 		const onEnd = () =>
@@ -57,9 +74,9 @@ function PullToRefresh({ scroller })
 		};
 
 		const events = { touchstart: onStart, touchmove: onMove, touchend: onEnd, touchcancel: stop };
-		for (const [name, listener] of Object.entries(events)) page.addEventListener(name, listener, { passive: true });
-		return () => { for (const [name, listener] of Object.entries(events)) page.removeEventListener(name, listener); };
-	}, [scroller]);
+		for (const [name, listener] of Object.entries(events)) document.addEventListener(name, listener, { passive: name !== "touchmove" });
+		return () => { for (const [name, listener] of Object.entries(events)) document.removeEventListener(name, listener); };
+	}, []);
 
 	return (
 		<div className="pointer-events-none absolute inset-x-0 -top-12 z-50 flex justify-center" aria-hidden="true">

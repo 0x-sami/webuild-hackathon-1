@@ -266,6 +266,12 @@ function PosterDeck({ posters, currentId, empty, paused, onBrowse, onChoice, onD
 			if (Math.hypot(dx, dy) < START) return;
 			state.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
 			const box = layers.current.get(front).getBoundingClientRect();
+			// A finger pulling down from above the cards refreshes the app instead.
+			if (e.pointerType === "touch" && state.axis === "y" && dy > 0 && state.y < box.top)
+			{
+				drag.current = null;
+				return;
+			}
 			// Held by a side, the card tilts as it is lifted.
 			state.grip = gsap.utils.clamp(-1, 1, ((state.x - box.left) / box.width - 0.5) * -2);
 			dragged.current = true;
