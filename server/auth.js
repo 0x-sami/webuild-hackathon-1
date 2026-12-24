@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { fail, readJson, sendError, sendJson } from "./http.js";
+import { CLUB_NAMES } from "./clubs-seed.js";
+import { fail, rateLimit, readJson, sendError, sendJson } from "./http.js";
 import { createPhotos } from "./photos.js";
 import { loadJson, saveJson } from "./store.js";
 
@@ -10,6 +11,8 @@ const LOGIN_SECONDS = 10 * 60;
 const TIMEOUT_MS = 10_000;
 const CALLBACK = "/api/auth/callback/42";
 const LOCAL = `http://localhost:5173${CALLBACK}`;
+// The code is public, and so is this password: see adminPassword for how to replace it on a live site.
+const ADMIN_PASSWORD = "verycoolpassword";
 export const DEFAULT_SETTINGS = { showPhoto: true, showName: false, animations: true };
 
 const secret = () => randomBytes(32).toString("base64url");
@@ -18,6 +21,18 @@ const same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), 
 
 // `UID` and `SECRET` work too. Some shells set UID to a short number of their own, so that is skipped.
 const credential = (...values) => values.map((value) => value?.trim() ?? "").find((value) => value.length >= 20);
+
+// Each club has one admin account. Ids from 42 are numbers, so nobody else can have one of these.
+const slug = (club) => club.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+const adminOf = (club) => ({
+  id: `admin-${slug(club)}`,
+  login: `${club} admin`,
+  name: `${club} admin`,
+  photo: null,
+  campus: null,
+  admin: true,
+  club,
+});
 
 function cookies(request) {
   return Object.fromEntries((request.headers.cookie ?? "").split(/;\s*/).map((pair) => {
@@ -60,6 +75,10 @@ export function createAuth({ env, file }) {
   const redirects = redirectAddresses(env);
   const redirectOf = (request) => redirects.find(({ host }) => host === request.headers.host) ?? redirects[0];
   const configured = Boolean(clientId && clientSecret);
+  // ADMIN_PASSWORD_AKASEC is for that club alone, ADMIN_PASSWORD for all clubs without their own.
+  const adminPassword = (club) =>
+    env[`ADMIN_PASSWORD_${slug(club).toUpperCase().replaceAll("-", "_")}`]?.trim() || env.ADMIN_PASSWORD?.trim() || ADMIN_PASSWORD;
+  const checkGuesses = rateLimit(20, 60_000);
   const { users, sessions } = loadJson(file, { users: {}, sessions: {} });
   const listeners = { change: [], remove: [] };
 
@@ -77,7 +96,9 @@ export function createAuth({ env, file }) {
   };
   const userOf = (request) => {
     const session = sessions[sessionKey(request)];
-    return session && session.expires > Date.now() ? users[session.user] ?? null : null;
+    const user = session && session.expires > Date.now() ? users[session.user] : null;
+    // An admin without a club that still exists has nothing to manage, and must log in again.
+    return user && (!user.admin || CLUB_NAMES.includes(user.club)) ? user : null;
   };
   const requireUser = (request) => {
     const user = userOf(request);
@@ -107,6 +128,17 @@ export function createAuth({ env, file }) {
       "Cache-Control": "no-store",
     });
     response.end();
+  };
+
+  // Remembers who logged in and returns the cookie for their browser.
+  const startSession = (request, profile) => {
+    users[profile.id] = { ...profile, settings: { ...DEFAULT_SETTINGS, ...users[profile.id]?.settings } };
+    delete sessions[sessionKey(request)];
+    const token = secret();
+    sessions[hash(token)] = { user: profile.id, expires: Date.now() + SESSION_SECONDS * 1000 };
+    save();
+    listeners.change.forEach((listener) => listener(person(profile.id)));
+    return cookie(request, SESSION_COOKIE, token, SESSION_SECONDS);
   };
 
   const startLogin = (request, response) => {
@@ -171,13 +203,7 @@ export function createAuth({ env, file }) {
       return goHome(request, response, "failed");
     }
 
-    users[profile.id] = { ...profile, settings: { ...DEFAULT_SETTINGS, ...users[profile.id]?.settings } };
-    delete sessions[sessionKey(request)];
-    const token = secret();
-    sessions[hash(token)] = { user: profile.id, expires: Date.now() + SESSION_SECONDS * 1000 };
-    save();
-    listeners.change.forEach((listener) => listener(person(profile.id)));
-    goHome(request, response, null, [cookie(request, SESSION_COOKIE, token, SESSION_SECONDS)]);
+    goHome(request, response, null, [startSession(request, profile)]);
   };
 
   const endSessions = (id) => {
@@ -200,6 +226,15 @@ export function createAuth({ env, file }) {
   };
 
   const actions = {
+    async password(request, response) {
+      const { club, password } = await readJson(request);
+      if (!CLUB_NAMES.includes(club)) throw fail(400, "invalid_club");
+      checkGuesses(club);
+      if (typeof password !== "string" || !same(hash(password), hash(adminPassword(club)))) throw fail(403, "wrong_password");
+      const admin = adminOf(club);
+      const session = startSession(request, admin);
+      sendJson(response, 200, own(users[admin.id]), { "Set-Cookie": session });
+    },
     async settings(request, response) {
       const user = requireUser(request);
       const body = await readJson(request);
@@ -223,6 +258,8 @@ export function createAuth({ env, file }) {
     async delete(request, response) {
       const user = requireUser(request);
       await readJson(request);
+      // A club's admins share one account, so one of them must not erase it.
+      if (user.admin) throw fail(403, "forbidden");
       endSessions(user.id);
       delete users[user.id];
       save();
@@ -249,7 +286,7 @@ export function createAuth({ env, file }) {
         }
         if (!url.pathname.startsWith("/api/auth/")) return next();
         const name = url.pathname.slice("/api/auth/".length);
-        if (name === "me" && request.method === "GET") return sendJson(response, 200, { user: own(userOf(request)), configured });
+        if (name === "me" && request.method === "GET") return sendJson(response, 200, { user: own(userOf(request)), configured, clubs: CLUB_NAMES });
         if (name === "photo" && request.method === "GET") return await sendPhoto(request, response, url.searchParams.get("id"));
         if (!Object.hasOwn(actions, name)) throw fail(404, "not_found");
         if (request.method !== "POST") throw fail(405, "method_not_allowed");

@@ -6,27 +6,33 @@ ClubHub is a React/Vite student club experience with an optional Lea assistant. 
 
 Each announcement is a card in a deck. Swipe it (or use the arrow keys, wheel or buttons): left and right browse, up is "I'm in", down is "Not for me". Saying yes saves a ticket, and both can be undone. Quiet hints around the card say where each swipe leads; pulling up or down stamps the answer on the card, which turns black once letting go counts. The island at the top holds Lea and announces what just happened. The first visit shows the moves (`clubhub.deck-hint` in `localStorage`).
 
-Anyone can make a poster with **New poster**: upload a photo, drag and zoom it into place, choose its shape, colour and title font (text limits are in `src/lib/limits.js`), and list the people behind it. Pages are black on off-white; each poster adds one soft colour, taken from the photo by default.
+Admins add events from their **Dashboard**: upload a photo, drag and zoom it into place, choose its shape, colour and title font (text limits are in `src/lib/limits.js`), and list the people behind it. Pages are black on off-white; each poster adds one soft colour, taken from the photo by default.
 
-- **Posters, photos and tickets are stored only in the current browser** (IndexedDB and `localStorage`). Other people cannot see them yet. To share posters, replace `readAll`, `write` and `erase` in `src/lib/posters.js` with calls to a server.
-- `public/sample-posters.json` holds the example clubs, loaded once on the first visit. The people in it are made up. Users can remove them under Clubs.
+- Events, communities, join requests and uploaded photos are kept on the server (`server/clubs.js`), so everyone sees the same. Tickets stay in the browser, and so do posters people made before only admins could.
+- `server/clubs-seed.js` is what a new server starts with. After the first change by an admin, `data/clubs.json` is used instead.
 - `src/lib/theme.js` turns a colour into a poster's ink and `src/lib/fonts.js` lists the title fonts, matched by capital height so every title looks the same size; `src/components/PosterCard.jsx` draws the picture side of a poster and `PosterEditor.jsx` edits it.
 - With `prefers-reduced-motion`, cards are still and swap without animation.
 
 ## Logging in
 
-Everyone logs in with their 42 account; the server refuses the community and Lea to anyone who has not. `server/auth.js` sends people to 42, then keeps their login, name, photo and campus, and drops 42's token. Photos go through `server/photos.js`, because 42 only gives them to requests with a token. Changes on intra show up at the next login. **Settings** (the photo in the corner) has the profile, what others may see, animations, logging out, and deleting the account with everything it wrote.
+Everyone logs in with their 42 account; the server refuses the community and Lea to anyone who has not. `server/auth.js` sends people to 42, then keeps their login, name, photo and campus, and drops 42's token. Photos go through `server/photos.js`, because 42 only gives them to requests with a token. Changes on intra show up at the next login. The photo in the corner opens a menu with Settings, Tickets, Profile and Log out. **Settings** has what others may see, animations, logging out, and deleting the account with everything it wrote.
 
 1. Create an application on [intra](https://profile.intra.42.fr/oauth/applications/new). Its redirect URI must be exactly `http://localhost:5173/api/auth/callback/42` for local work. Add the deployed address on another line, such as `https://wittro.com/api/auth/callback/42`.
 2. Put its UID and secret in `.env` as `FORTYTWO_UID` and `FORTYTWO_SECRET` (`UID` and `SECRET` also work locally). 42 secrets expire, so expect to replace it from time to time.
 
 Any 42 account from any campus can log in.
 
-## Community
+## Admins
 
-**Community** is one chat for everyone, and every poster has **Threads** (comments with likes and replies) beside its details. `server/community.js` sends messages live and takes the name and photo from the login, never from the browser. People can delete their own messages; there are no moderators.
+Each club has its own admin account. **Admin login** on the login screen asks for the club and a password, and works without 42. Every club starts with the password in `server/auth.js`, which anyone who can read this repository knows, so **give each club its own on a live site** with variables such as `ADMIN_PASSWORD_AKASEC` or `ADMIN_PASSWORD_CP_Z3R0`. `ADMIN_PASSWORD` is for the clubs without one.
 
-Accounts and messages are kept in `data/` as JSON files (not committed). That suits one server; several copies at once would need a database.
+Admins land on a dashboard where they add and change their club's events and communities, and accept or decline requests to join it. Members send those with a form under **Clubs**. The server refuses changes to another club. The clubs are listed in `server/clubs-seed.js`.
+
+## Communities
+
+**Communities** lists General and the clubs' communities, which admins manage; opening one shows its live chat, which everyone can read and write in. Every poster has **Threads** (comments with likes and replies) beside its details. `server/community.js` sends messages live and takes the name and photo from the login, never from the browser. People can delete their own messages; there are no moderators.
+
+Accounts, messages, clubs and photos are kept in `data/` (not committed). That suits one server; several copies at once would need a database.
 
 ## Run locally
 
@@ -46,8 +52,8 @@ The `Dockerfile` and `railway.json` are picked up automatically.
 
 1. Create a project from this GitHub repository.
 2. In **Settings → Networking**, generate a domain.
-3. Attach a **volume** to the service, mounted at `/data`. Without it, accounts and messages are lost on every deploy.
-4. In **Variables**, add `FORTYTWO_UID`, `FORTYTWO_SECRET` and `OPENROUTER_API_KEY` (and `OPENROUTER_MODEL` if you use another model). Do not copy `AUTH_MODE` or `NODE_ENV`.
+3. Attach a **volume** to the service, mounted at `/data`. Without it, accounts, messages and everything admins made are lost on every deploy.
+4. In **Variables**, add `FORTYTWO_UID`, `FORTYTWO_SECRET`, an `ADMIN_PASSWORD_…` for each club, and `OPENROUTER_API_KEY` (and `OPENROUTER_MODEL` if you use another model). Do not copy `AUTH_MODE` or `NODE_ENV`.
 5. Set `WITTRO_URI` to `https://wittro.com/api/auth/callback/42`, add `wittro.com` as a custom domain, and check that the same address is in the redirect URIs of the 42 application. The deploy log prints the exact address.
 
 `PORT`, the public address and the volume's path come from Railway. Visitors who open Railway's own address are sent to `wittro.com` to log in. Keep it at one replica.

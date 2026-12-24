@@ -1,40 +1,22 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Camera, Check, ImagePlus, Pipette, Trash2, UserPlus, X } from "lucide-react";
 import { LIMITS } from "../lib/limits";
 import { newId } from "../lib/posters";
-import { preparePhoto } from "../lib/photos";
+import { photoBlob, preparePhoto } from "../lib/photos";
 import { SHAPES, shapeId } from "../lib/shapes";
 import { SEEDS, colorsFromPhoto, theme } from "../lib/theme";
 import { FONTS, DEFAULT_FONT, fontStyle } from "../lib/fonts";
 import { CLOSE, SHEET } from "./ClubDetails";
+import Field, { Count, INPUT } from "./Field";
 import { Avatar } from "./Hosts";
 import { FILLED, TONAL } from "./Poster";
 import { DRAWINGS } from "./PosterArt";
 import PosterCard from "./PosterCard";
 
-const INPUT = "w-full border border-(--line) bg-(--surface) px-4 py-3.5 text-base outline-none transition-shadow placeholder:text-(--soft-ink)/80 focus:ring-2 focus:ring-(--accent)";
 const MAX_HOSTS = 12;
+// A start is a date and time, only a date, or nothing yet.
+const startOf = (date, time) => (time ? `${date}T${time.slice(0, 5)}` : date);
 const between = (value, low, high) => Math.min(high, Math.max(low, value));
-
-function Count({ value, max, className = "" })
-{
-	return <span className={`text-sm tabular-nums ${value.length >= max ? "font-semibold text-(--accent)" : "text-(--soft-ink)"} ${className}`}>{value.length}/{max}</span>;
-}
-
-function Field({ label, area = false, className = "", onChange, ...props })
-{
-	const id = useId();
-	const Input = area ? "textarea" : "input";
-	return (
-		<div className={className}>
-			<div className="mb-1.5 flex items-baseline justify-between gap-3 px-1 text-sm">
-				<label htmlFor={id} className="font-semibold">{label}{!props.required && <span className="font-normal text-(--soft-ink)"> (optional)</span>}</label>
-				{props.maxLength && <Count value={props.value} max={props.maxLength} />}
-			</div>
-			<Input id={id} rows={area ? 3 : undefined} className={`${INPUT} ${area ? "block resize-none" : ""}`} onChange={(e) => onChange(e.target.value)} {...props} />
-		</div>
-	);
-}
 
 // The card on the poster, editable in place: drop or choose a photo, then drag it into position.
 function CardStudio({ draft, onArt, onSeed, photoColors, onPhoto, busy })
@@ -222,8 +204,10 @@ function HostEditor({ hosts, onChange, onError })
 	);
 }
 
-// Mounted fresh for every poster it opens, so `poster` is only read once.
-function PosterEditor({ poster, isNew, onSave, onDelete, onClose })
+// Mounted fresh for every poster it opens, so `poster` is only read once. `onSave` may throw, and then the
+// editor stays open with everything still in it.
+// `club` is given when the poster can only be for that one.
+function PosterEditor({ poster, isNew, club: fixedClub, onSave, onDelete, onClose })
 {
 	const dialog = useRef(null);
 	const upload = useRef(0);
@@ -233,6 +217,7 @@ function PosterEditor({ poster, isNew, onSave, onDelete, onClose })
 	const [error, setError] = useState("");
 	const [asking, setAsking] = useState(null);
 	const dirty = draft !== poster;
+	const [date, time = ""] = draft.event.start.split("T");
 
 	useEffect(() =>
 	{
@@ -245,7 +230,7 @@ function PosterEditor({ poster, isNew, onSave, onDelete, onClose })
 	{
 		if (!poster.art.photo) return;
 		let live = true;
-		colorsFromPhoto(poster.art.photo).then((colors) => live && setPhotoColors(colors)).catch(() => {});
+		photoBlob(poster.art.photo).then(colorsFromPhoto).then((colors) => live && setPhotoColors(colors)).catch(() => {});
 		return () => { live = false; };
 	}, [poster]);
 
@@ -280,14 +265,22 @@ function PosterEditor({ poster, isNew, onSave, onDelete, onClose })
 	const finish = isNew ? "Finish poster" : "Save changes";
 	const close = () => (dirty ? setAsking("discard") : onClose());
 
-	const submit = (e) =>
+	const submit = async (e) =>
 	{
 		e.preventDefault();
 		const trim = (fields) => Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, value.trim()]));
 		const event = trim(draft.event);
 		const club = trim(draft.club);
-		if (!event.title || !event.location || !club.name) return setError("Add a title, a place and a club name first.");
-		onSave({ ...draft, event, club, hosts: draft.hosts.map((host) => ({ ...host, name: host.name.trim(), role: host.role.trim() })).filter((host) => host.name) });
+		if (!event.title || !club.name) return setError("Add a title and a club name first.");
+		if (event.start.startsWith("T")) return setError("Add a date to go with the time.");
+		setBusy(true);
+		setError("");
+		try { await onSave({ ...draft, event, club, hosts: draft.hosts.map((host) => ({ ...host, name: host.name.trim(), role: host.role.trim() })).filter((host) => host.name) }); }
+		catch (problem)
+		{
+			setError(problem.message);
+			setBusy(false);
+		}
 	};
 
 	return (
@@ -300,14 +293,16 @@ function PosterEditor({ poster, isNew, onSave, onDelete, onClose })
 						<div className="grid grid-cols-2 gap-4">
 							<Field label="Title" required maxLength={LIMITS.title} placeholder="Garden picnic" value={draft.event.title} onChange={setEvent("title")} className="col-span-2" />
 							<FontPicker title={draft.event.title} value={draft.font ?? DEFAULT_FONT} onChange={(font) => setDraft((now) => ({ ...now, font }))} />
-							<Field label="When" required type="datetime-local" value={draft.event.start} onChange={setEvent("start")} className="col-span-2 sm:col-span-1" />
-							<Field label="Where" required maxLength={LIMITS.location} placeholder="South lawn" value={draft.event.location} onChange={setEvent("location")} className="col-span-2 sm:col-span-1" />
+							<Field label="Date" type="date" value={date} onChange={(value) => setEvent("start")(startOf(value, time))} />
+							<Field label="Time" type="time" value={time} onChange={(value) => setEvent("start")(startOf(date, value))} />
+							<Field label="Where" maxLength={LIMITS.location} placeholder="South lawn" value={draft.event.location} onChange={setEvent("location")} className="col-span-2" />
+							<p className="col-span-2 -mt-1 px-1 text-sm text-(--soft-ink)">Leave out what isn't decided yet. The poster then says it is to be announced.</p>
 							<Field label="In one sentence" maxLength={LIMITS.summary} placeholder="What will people do there?" value={draft.event.summary} onChange={setEvent("summary")} className="col-span-2" />
 							<Field label="Details" area maxLength={LIMITS.details} placeholder="What to bring, how it runs, who it's for" value={draft.event.details} onChange={setEvent("details")} className="col-span-2" />
 						</div>
 						<fieldset className="grid gap-4">
-							<legend className="display mb-3 text-2xl">Your club</legend>
-							<Field label="Club name" required maxLength={LIMITS.clubName} value={draft.club.name} onChange={setClub("name")} />
+							<legend className="display mb-3 text-2xl">{fixedClub ?? "The club"}</legend>
+							{!fixedClub && <Field label="Club name" required maxLength={LIMITS.clubName} value={draft.club.name} onChange={setClub("name")} />}
 							<Field label="About the club" area maxLength={LIMITS.about} value={draft.club.about} onChange={setClub("about")} />
 						</fieldset>
 						<HostEditor hosts={draft.hosts} onChange={(change) => setDraft((now) => ({ ...now, hosts: change(now.hosts) }))} onError={setError} />

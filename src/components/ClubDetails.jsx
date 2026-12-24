@@ -16,7 +16,7 @@ const CORNER = "absolute top-0 right-0 z-10 grid size-14 place-items-center roun
 const TABS = [["details", "Details"], ["threads", "Threads"]];
 
 // Everything about a poster, with its comments alongside. On phones the two are tabs.
-function ClubDetails({ poster, joined, onToggle, onEdit, onClose })
+function ClubDetails({ poster, joined, canEdit, onToggle, onEdit, onClose })
 {
 	const dialog = useRef(null);
 	// Keeps the last poster on screen while the sheet slides away.
@@ -60,14 +60,18 @@ function ClubDetails({ poster, joined, onToggle, onEdit, onClose })
 						<div className="flex min-h-0 min-w-0 flex-1 flex-col">
 							<div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-5 wide:p-6 wide:pb-4">
 								<p className="flex flex-none items-end gap-3 text-xl leading-tight font-medium">
-									<span className="text-8xl leading-[0.8] font-semibold tracking-[-0.06em] tabular-nums wide:text-9xl wide:leading-[0.8]">{eventDay(shown.event)}</span>
-									<span>{eventWeekday(shown.event)}<span className="block text-(--soft-ink)">{eventMonth(shown.event)}</span></span>
+									{shown.event.start ? (
+										<>
+											<span className="text-8xl leading-[0.8] font-semibold tracking-[-0.06em] tabular-nums wide:text-9xl wide:leading-[0.8]">{eventDay(shown.event)}</span>
+											<span>{eventWeekday(shown.event)}<span className="block text-(--soft-ink)">{eventMonth(shown.event)}</span></span>
+										</>
+									) : <span className="text-2xl font-semibold">Date to be announced</span>}
 								</p>
 								<div className="@container flex-none">
 									<NoticeTitle text={shown.event.title} fontId={shown.font} className="border-y border-(--line)" />
 									<dl className="grid grid-cols-[1fr_2fr] border-b border-(--line) text-lg font-semibold">
-										<div className="py-2"><dt className={`${LABEL} font-normal`}>Time</dt><dd>{eventTime(shown.event)}</dd></div>
-										<div className="border-l border-(--line) py-2 pl-3"><dt className={`${LABEL} font-normal`}>Place</dt><dd>{shown.event.location}</dd></div>
+										<div className="py-2"><dt className={`${LABEL} font-normal`}>Time</dt><dd>{eventTime(shown.event) || "TBA"}</dd></div>
+										<div className="border-l border-(--line) py-2 pl-3"><dt className={`${LABEL} font-normal`}>Place</dt><dd>{shown.event.location || "To be announced"}</dd></div>
 									</dl>
 								</div>
 								<div className="grid gap-5 leading-relaxed wrap-anywhere">
@@ -88,7 +92,7 @@ function ClubDetails({ poster, joined, onToggle, onEdit, onClose })
 								<button type="button" onClick={() => onToggle(shown)} className={`${joined ? TONAL : FILLED} flex-1 wide:flex-none wide:px-10`}>
 									{joined ? "Give back my ticket" : "I'm in"}
 								</button>
-								{shown.mine && (
+								{canEdit && (
 									<button type="button" onClick={() => onEdit(shown)} className={TONAL}><Pencil size={18} aria-hidden="true" /> Edit</button>
 								)}
 							</div>

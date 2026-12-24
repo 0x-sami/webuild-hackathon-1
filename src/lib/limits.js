@@ -1,5 +1,5 @@
-// Most characters each text may have, chosen so it still fits where it is shown. The community server
-// enforces `message` too.
+// Most characters each text may have, chosen so it still fits where it is shown. The server
+// enforces them too.
 export const LIMITS = {
 	title: 28,
 	location: 30,
@@ -10,4 +10,7 @@ export const LIMITS = {
 	hostName: 30,
 	hostRole: 24,
 	message: 500,
+	fullName: 60,
+	why: 500,
+	experience: 300,
 };

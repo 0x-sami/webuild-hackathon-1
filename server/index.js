@@ -11,8 +11,11 @@ const TYPES = {
   ".css": "text/css",
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
+  ".jpg": "image/jpeg",
   ".json": "application/json",
+  ".png": "image/png",
   ".svg": "image/svg+xml",
+  ".webp": "image/webp",
   ".woff": "font/woff",
   ".woff2": "font/woff2",
 };
@@ -27,7 +30,7 @@ const compress = promisify(gzip);
 
 const app = createApp({ env: process.env });
 console.info(`Logging in returns to ${app.redirects.join(" or ")}. The 42 app must list exactly the same.`);
-if (!app.configured) console.warn("Nobody can log in yet: set FORTYTWO_UID and FORTYTWO_SECRET.");
+if (!app.configured) console.warn("Only admins can log in yet: set FORTYTWO_UID and FORTYTWO_SECRET.");
 if (process.env.RAILWAY_ENVIRONMENT_NAME && !process.env.RAILWAY_VOLUME_MOUNT_PATH && !process.env.CLUBHUB_DATA) {
   console.warn("No volume is attached: accounts and messages will be lost on every deploy.");
 }

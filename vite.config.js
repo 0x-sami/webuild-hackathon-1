@@ -14,7 +14,7 @@ function clubhubServer()
 			// Vite runs this again when the config or .env changes; the earlier one is replaced.
 			globalThis.clubhubApp?.close();
 			const app = globalThis.clubhubApp = createApp({ env: { ...process.env, ...loadEnv(config.mode, config.envDir, "") } });
-			if (!app.configured) config.logger.warn("Nobody can log in yet: add FORTYTWO_UID and FORTYTWO_SECRET to .env.");
+			if (!app.configured) config.logger.warn("Only admins can log in yet: add FORTYTWO_UID and FORTYTWO_SECRET to .env.");
 			middlewares.use(app.handle);
 		},
 	};

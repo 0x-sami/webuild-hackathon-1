@@ -1,4 +1,4 @@
-const MAX_BODY_BYTES = 8 * 1024;
+const MAX_BODY_BYTES = 16 * 1024;
 
 export function fail(status, code) {
   const error = new Error(code);
@@ -21,21 +21,26 @@ export function sendError(response, error) {
   sendJson(response, error.statusCode ?? 500, { error: error.statusCode ? error.message : "unavailable" });
 }
 
+export async function readBody(request, max) {
+  const chunks = [];
+  let bytes = 0;
+  for await (const chunk of request) {
+    bytes += chunk.length;
+    if (bytes > max) throw fail(413, "request_too_large");
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
 // Only JSON is accepted, which also keeps other websites from posting on a visitor's behalf: browsers
 // ask first before sending JSON to another site, and that question is never answered.
 export async function readJson(request) {
   if (!request.headers["content-type"]?.toLowerCase().startsWith("application/json")) {
     throw fail(415, "unsupported_media_type");
   }
-  const chunks = [];
-  let bytes = 0;
-  for await (const chunk of request) {
-    bytes += chunk.length;
-    if (bytes > MAX_BODY_BYTES) throw fail(413, "request_too_large");
-    chunks.push(chunk);
-  }
+  const bytes = await readBody(request, MAX_BODY_BYTES);
   try {
-    const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    const body = JSON.parse(bytes.toString("utf8"));
     if (body && typeof body === "object") return body;
   } catch { /* reported below */ }
   throw fail(400, "invalid_json");

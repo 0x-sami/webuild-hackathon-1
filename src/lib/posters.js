@@ -1,12 +1,11 @@
 import { useSyncExternalStore } from "react";
+import { clubsNow } from "./clubs";
 import { DEFAULT_FONT } from "./fonts";
 import { DEFAULT_SEED } from "./theme";
 
-// Posters live in this browser's IndexedDB, photos included. To share them between people, replace
-// `readAll`, `write` and `erase` with calls to a server; nothing else knows where posters come from.
+// Posters people made before only admins could. They live in this browser's IndexedDB, photos included,
+// and nobody else sees them. The clubs' events come from the server (clubs.js).
 const DATABASE = "clubhub";
-const SAMPLES_URL = `${import.meta.env.BASE_URL}sample-posters.json`;
-const SAMPLES_LOADED = "clubhub.samples-loaded";
 
 let state = { posters: [], ready: false };
 const listeners = new Set();
@@ -59,14 +58,7 @@ async function erase(ids)
 	await finished(transaction);
 }
 
-const ordered = (posters) => [...posters].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0) || String(a.id).localeCompare(String(b.id)));
-
-async function fetchSamples()
-{
-	const response = await fetch(SAMPLES_URL);
-	if (!response.ok) throw new Error("no samples");
-	return response.json();
-}
+export const ordered = (posters) => [...posters].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0) || String(a.id).localeCompare(String(b.id)));
 
 async function load()
 {
@@ -82,19 +74,11 @@ async function load()
 		database = null;
 	}
 
-	try
-	{
-		if (!localStorage.getItem(SAMPLES_LOADED))
-		{
-			const samples = await fetchSamples();
-			await write(samples).catch(() => {});
-			localStorage.setItem(SAMPLES_LOADED, "yes");
-			posters = [...posters, ...samples];
-		}
-	}
-	catch { /* The app works without samples. */ }
+	// Earlier versions stored made-up example posters here.
+	const examples = posters.filter((poster) => !poster.mine).map(({ id }) => id);
+	if (examples.length > 0) erase(examples).catch(() => {});
 
-	publish(ordered(posters));
+	publish(ordered(posters.filter((poster) => poster.mine)));
 }
 
 export const loadPosters = () => (loading ??= load());
@@ -120,13 +104,6 @@ export async function removePosters(ids)
 	await erase(ids).catch(() => {});
 }
 
-export async function restoreSamples()
-{
-	const samples = await fetchSamples();
-	publish(ordered([...state.posters.filter((poster) => poster.mine), ...samples]));
-	await write(samples).catch(() => {});
-}
-
 const subscribe = (listener) =>
 {
 	listeners.add(listener);
@@ -140,7 +117,6 @@ export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(
 
 export const blankPoster = () => ({
 	id: newId(),
-	mine: true,
 	createdAt: Date.now(),
 	seed: DEFAULT_SEED,
 	font: DEFAULT_FONT,
@@ -154,19 +130,22 @@ const SUMMARY_LIMIT = 6000;
 
 // Plain-text facts for Lea, which only names clubs and events it has been given. Hosts are left out:
 // people's names have no business being sent to a language model.
-export const clubSummary = () => state.posters.map(({ club, event }) =>
+export const clubSummary = () => [`Clubs, each with its community: ${clubsNow().clubs.map(({ club, name }) => `${club} (${name})`).join(", ")}.`, ...[...clubsNow().posters, ...state.posters].map(({ club, event }) =>
 	[
 		`${club.name}: ${club.description} ${club.about}`,
-		`Next event: "${event.title}" on ${eventDate(event)} at ${eventTime(event)}, ${event.location}. ${event.summary} ${event.details}`,
+		`Event: "${event.title}", ${eventDate(event) || "date to be announced"}, ${eventTime(event) || "time to be announced"}, ${event.location || "place to be announced"}. ${event.summary} ${event.details}`,
 	].join(" "),
-).join("\n").slice(0, SUMMARY_LIMIT);
+)].join("\n").slice(0, SUMMARY_LIMIT);
 
 const format = (options) =>
 {
 	const formatter = new Intl.DateTimeFormat("en-GB", options);
 	return ({ start }) =>
 	{
-		const date = new Date(start);
+		// A date alone would be read as midnight UTC.
+		const timed = start.includes("T");
+		if (options.hour && !timed) return "";
+		const date = new Date(timed ? start : `${start}T00:00`);
 		return Number.isNaN(date.getTime()) ? "" : formatter.format(date);
 	};
 };

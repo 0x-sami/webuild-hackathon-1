@@ -38,8 +38,12 @@ export async function preparePhoto(file, { max = 1600, square = false } = {})
 
 const urls = new WeakMap();
 
+// Photos are blobs, except the ones on the server, which are paths.
 export function photoUrl(blob)
 {
+	if (typeof blob === "string") return `${import.meta.env.BASE_URL}${blob}`;
 	if (!urls.has(blob)) urls.set(blob, URL.createObjectURL(blob));
 	return urls.get(blob);
 }
+
+export const photoBlob = async (photo) => (typeof photo === "string" ? (await fetch(photoUrl(photo))).blob() : photo);

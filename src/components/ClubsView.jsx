@@ -1,78 +1,68 @@
+import { useState } from "react";
+import { CalendarDays, Clock, MessagesSquare, UserCheck, UserPlus } from "lucide-react";
+import { isSameClub } from "../lib/clubs";
+import { eventDate } from "../lib/posters";
 import { theme } from "../lib/theme";
-import { Avatar } from "./Hosts";
-import PosterCard from "./PosterCard";
-import { TONAL } from "./Poster";
-import Ticket from "./Ticket";
+import ClubBanner from "./ClubBanner";
+import JoinForm from "./JoinForm";
 
-const HEADING = "display text-4xl wide:text-6xl";
+const ROW = "flex w-full items-center gap-3 rounded-none border-t border-(--line) px-4 py-3 text-left focus-visible:-outline-offset-4";
+const LINK = `press ${ROW} hover:bg-(--tonal)`;
 
-function Tile({ poster, onDetails })
+// Where someone stands with a club: a member, waiting for an answer, or free to ask.
+function Membership({ status, onJoin })
 {
+	if (status === "accepted") return <p className={ROW}><UserCheck size={20} className="shrink-0" aria-hidden="true" /><span className="font-semibold">You're a member</span></p>;
+	if (status === "pending") return <p className={ROW}><Clock size={20} className="shrink-0" aria-hidden="true" /><span className="font-semibold">Request sent</span><span className="ml-auto text-sm text-(--soft-ink)">Waiting for an answer</span></p>;
 	return (
-		<li>
-			<button
-				type="button"
-				onClick={() => onDetails(poster)}
-				style={theme(poster.seed)}
-				className="flex aspect-[3/4.3] rounded-2xl w-full flex-col overflow-hidden border border-(--line) bg-(--surface) text-left text-(--ink) transition-colors hover:bg-(--tonal)"
-			>
-				<PosterCard poster={poster} still className="relative min-h-0 w-full flex-1 border-b border-(--line)" />
-				<span className="w-full p-2.5 pb-1.5">
-					<span className="display line-clamp-1 text-lg leading-tight">{poster.club.name}</span>
-					<span className="mt-0.5 line-clamp-1 text-sm text-(--soft-ink)">{poster.event.title}</span>
-					<span className="mt-2 flex gap-0.5">
-						{poster.hosts.slice(0, 4).map((host) => <Avatar key={host.id} host={host} className="size-7 text-[0.625rem]" />)}
-					</span>
-				</span>
-			</button>
-		</li>
+		<button type="button" onClick={onJoin} className={LINK}>
+			<UserPlus size={20} className="shrink-0" aria-hidden="true" />
+			<span className="flex-1 font-semibold">{status === "declined" ? "Ask again" : "Join this club"}</span>
+			{status === "declined" && <span className="text-sm text-(--soft-ink)">Not accepted</span>}
+		</button>
 	);
 }
 
-function ClubsView({ posters, joined, onDetails, onCreate, onRemoveSamples, onRestoreSamples })
+// Every club, with its events, its communities and a way to join.
+function ClubsView({ user, clubs, posters, requests, onDetails, onCommunity })
 {
-	const tickets = posters.filter(({ id }) => joined.includes(id));
-	const mine = posters.filter((poster) => poster.mine);
-	const others = posters.filter((poster) => !poster.mine);
-	const grid = "mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6";
+	const [joining, setJoining] = useState(null);
+	const groups = [...Map.groupBy(clubs, ({ club }) => club.toLowerCase()).values()];
 
 	return (
-		<div className="px-4 pt-20 pb-32 wide:px-8">
-			<h2 className={HEADING}>Your tickets</h2>
-			{tickets.length > 0 ? (
-				<ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-					{tickets.map((poster) => (
-						<li key={poster.id} className="grid">
-							<Ticket poster={poster} onOpen={() => onDetails(poster)} />
+		<div className="mx-auto max-w-4xl px-4 pt-20 pb-32">
+			<h2 className="display text-4xl wide:text-6xl">Clubs</h2>
+			{groups.length === 0 && <p className="mt-3 text-lg">No clubs yet.</p>}
+			<ul className="mt-5 grid gap-3 sm:grid-cols-2">
+				{groups.map((communities) =>
+				{
+					const [first] = communities;
+					const events = posters.filter((poster) => isSameClub(poster.club.name, first.club));
+					const request = requests.find(({ club }) => club === first.club);
+					return (
+						<li key={first.room} style={theme(first.seed)} className="flex flex-col overflow-hidden rounded-2xl border border-(--line) bg-(--surface) text-(--ink)">
+							<ClubBanner key={first.banner} club={first.club} banner={first.banner} logo={first.logo} />
+							<h3 className="display flex-1 px-4 py-3 text-2xl">{first.club}</h3>
+							{events.map((poster) => (
+								<button key={poster.id} type="button" onClick={() => onDetails(poster)} className={LINK}>
+									<CalendarDays size={20} className="shrink-0" aria-hidden="true" />
+									<span className="min-w-0 flex-1 truncate font-semibold">{poster.event.title}</span>
+									<span className="shrink-0 text-sm text-(--soft-ink)">{eventDate(poster.event) || "Date TBA"}</span>
+								</button>
+							))}
+							{communities.map(({ room, name }) => (
+								<button key={room} type="button" onClick={() => onCommunity(room)} className={LINK}>
+									<MessagesSquare size={20} className="shrink-0" aria-hidden="true" />
+									<span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
+									<span className="shrink-0 text-sm text-(--soft-ink)">Community</span>
+								</button>
+							))}
+							{!user.admin && <Membership status={request?.status} onJoin={() => setJoining(first)} />}
 						</li>
-					))}
-				</ul>
-			) : (
-				<p className="mt-3 max-w-md text-lg">None yet. Swipe a poster up, or press "I'm in", and its ticket lands here.</p>
-			)}
-
-			<h2 className={`${HEADING} mt-14`}>Your posters</h2>
-			{mine.length > 0
-				? <ul className={grid}>{mine.map((poster) => <Tile key={poster.id} poster={poster} onDetails={onDetails} />)}</ul>
-				: (
-					<>
-						<p className="mt-3 max-w-md text-lg">Running something? Give it a poster with your own photo and colours.</p>
-						<button type="button" onClick={onCreate} className={`${TONAL} mt-4`}>Create a poster</button>
-					</>
-				)}
-
-			{others.length > 0 && (
-				<>
-					<h2 className={`${HEADING} mt-14`}>Every club</h2>
-					<ul className={grid}>{others.map((poster) => <Tile key={poster.id} poster={poster} onDetails={onDetails} />)}</ul>
-				</>
-			)}
-			<p className="mt-8 text-sm text-(--soft-ink)">
-				{others.length > 0 ? "These clubs are examples." : "The example clubs are hidden."}
-				<button type="button" onClick={others.length > 0 ? onRemoveSamples : onRestoreSamples} className="ml-1 h-11 px-2 font-semibold text-(--ink) underline underline-offset-4">
-					{others.length > 0 ? "Remove examples" : "Bring them back"}
-				</button>
-			</p>
+					);
+				})}
+			</ul>
+			{joining && <JoinForm club={joining} user={user} onClose={() => setJoining(null)} />}
 		</div>
 	);
 }
