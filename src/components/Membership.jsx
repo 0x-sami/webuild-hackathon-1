@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Clock, UserCheck, UserPlus } from "lucide-react";
 import JoinForm from "./JoinForm";
+import { FILLED } from "./Poster";
 
 const ROW = "flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left focus-visible:-outline-offset-4";
 
@@ -12,10 +13,10 @@ function Membership({ club, user, status })
 	if (status === "pending") return <p className={ROW}><Clock size={20} className="shrink-0" aria-hidden="true" /><span className="font-semibold">Request sent</span><span className="ml-auto text-sm text-(--soft-ink)">Waiting for an answer</span></p>;
 	return (
 		<>
-			<button type="button" onClick={() => setJoining(true)} className={`press ${ROW}`}>
+			{status === "declined" && <p className="px-3 pb-2 text-sm text-(--soft-ink)">Your last request was not accepted.</p>}
+			<button type="button" onClick={() => setJoining(true)} className={`${FILLED} w-full`}>
 				<UserPlus size={20} className="shrink-0" aria-hidden="true" />
-				<span className="flex-1 font-semibold">{status === "declined" ? "Ask again" : "Join this club"}</span>
-				{status === "declined" && <span className="text-sm text-(--soft-ink)">Not accepted</span>}
+				{status === "declined" ? "Ask again" : "Join this club"}
 			</button>
 			{joining && <JoinForm club={club} user={user} onClose={() => setJoining(false)} />}
 		</>

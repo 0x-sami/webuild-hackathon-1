@@ -41,7 +41,7 @@ function ClubPage({ club, user, posters, members, achievements, status, onDetail
 				<button type="button" autoFocus onClick={onBack} className="press -ml-3 mb-3 flex h-11 items-center gap-2 px-3 font-semibold"><ArrowLeft size={20} aria-hidden="true" /> All clubs</button>
 				<ClubBanner key={club.banner} club={name} banner={club.banner} logo={club.logo} />
 				<h2 className="display mt-5 text-4xl wide:text-6xl">{name}</h2>
-				{!user.admin && <div className="mt-4 rounded-2xl bg-(--surface-high)"><Membership club={club} user={user} status={status} /></div>}
+				{!user.admin && <div className="mt-4 rounded-2xl bg-(--surface-high) p-2"><Membership club={club} user={user} status={status} /></div>}
 
 				<section aria-labelledby="club-members" className="mt-10">
 					<h3 id="club-members" className={HEADING}>Members{people.length > 0 && ` (${people.length})`}</h3>
