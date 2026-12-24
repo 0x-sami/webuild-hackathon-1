@@ -45,23 +45,26 @@ async function post(path, body = {})
 	return response.json();
 }
 
-const LOGIN_ERRORS = { 403: "That's not the password.", 429: "Too many tries. Wait a minute." };
+const LOGIN_ERRORS = { 403: "That's not the password.", 429: "Too many tries. Wait a minute.", 503: "This login isn't set up yet. Add SPARKLERS_PASSWORD on the server." };
 
-export async function logInAsAdmin(club, password)
+async function logInWith(path, body)
 {
 	let response;
-	try { response = await fetch("/api/auth/password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ club, password }) }); }
+	try { response = await fetch(`/api/auth/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
 	catch { throw new Error("The server can't be reached right now."); }
 	if (!response.ok) throw new Error(LOGIN_ERRORS[response.status] ?? "That didn't work. Try again.");
 	update({ status: "in", user: await response.json() });
 }
+
+export const logInAsAdmin = (club, password) => logInWith("password", { club, password });
+export const logInAsSparkler = (password) => logInWith("sparklers", { password });
 
 export const changeSettings = async (settings) => update({ user: await post("settings", settings) });
 
 // Someone as a person behind an event. `role` is only there for admins who set one.
 export const asHost = ({ author, name, photo, role = "" }) => ({ id: newId(), user: author, name, role, photo: photo?.slice(1) ?? null });
 
-// People on SPARK whose username contains `query`, for admins.
+// People on SPARK whose username contains `query`, for admins and Sparklers.
 export async function findPeople(query, signal)
 {
 	const response = await fetch(`/api/auth/people?${new URLSearchParams({ q: query })}`, { signal });

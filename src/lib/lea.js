@@ -1,3 +1,5 @@
+import { hasPassed } from "./time.js";
+
 // Everything Lea is told with each question. `null` means nobody filled it in, so that she can say so
 // instead of guessing. The names of the people behind an event are left out: they have no business being
 // sent to a language model.
@@ -20,8 +22,6 @@ function localNow(now)
 function describeEvent({ id, club, event, hosts }, joined, now)
 {
 	const [date, time] = event.start.split("T");
-	// Without a time, an event lasts until the end of its day.
-	const passed = date ? new Date(`${date}T${time ?? "23:59"}`) < now : null;
 	return {
 		id,
 		title: event.title,
@@ -29,7 +29,7 @@ function describeEvent({ id, club, event, hosts }, joined, now)
 		date: known(date),
 		weekday: date ? weekday(date) : null,
 		time: known(time),
-		alreadyPassed: passed,
+		alreadyPassed: hasPassed(event, now),
 		place: known(event.location),
 		summary: known(event.summary),
 		details: known(event.details),
@@ -38,8 +38,8 @@ function describeEvent({ id, club, event, hosts }, joined, now)
 	};
 }
 
-// Clubs have no page of their own to fill in; what is known about them is written on their posters.
-function describeClubs(clubs, posters)
+// What a club is about is written on its posters. Who its members are is left out, like the people behind events.
+function describeClubs(clubs, posters, achievements)
 {
 	return [...new Set(clubs.map(({ club }) => club))].map((name) =>
 	{
@@ -51,6 +51,7 @@ function describeClubs(clubs, posters)
 			about: about.join(" ") || null,
 			communities: clubs.filter(({ club }) => club === name).map((community) => community.name),
 			events: own.map(({ event }) => event.title),
+			achievements: achievements.filter(({ club }) => club === name).map(({ title, date, details }) => ({ title, date: known(date), details: known(details) })),
 		};
 	});
 }
@@ -67,12 +68,12 @@ function describeUser({ name, login, campus, admin, club, settings }, requests)
 	};
 }
 
-export function leaContext({ user, loaded, clubs, posters, requests, joined, general, now = new Date() })
+export function leaContext({ user, loaded, clubs, posters, achievements, requests, joined, general, now = new Date() })
 {
 	return {
 		now: localNow(now),
 		user: describeUser(user, requests),
-		clubs: loaded ? describeClubs(clubs, posters) : null,
+		clubs: loaded ? describeClubs(clubs, posters, achievements) : null,
 		events: loaded ? posters.map((poster) => describeEvent(poster, joined, now)) : null,
 		communities: loaded ? [
 			{ id: general.room, name: general.name, club: null },

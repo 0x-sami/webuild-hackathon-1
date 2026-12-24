@@ -73,6 +73,20 @@ test("asks again when the answer is not JSON, and never passes plain text on", a
   }
 });
 
+test("says when the AI cannot be reached, apart from when it fails", async () => {
+  for (const [problem, status, error] of [["openrouter_network_error", 504, "ai_unreachable"], ["openrouter_timeout", 502, "ai_completion_failed"]]) {
+    await withServer({ env, complete: async () => { throw new Error(problem); } }, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/v1/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ version: 2, messages: [{ role: "user", content: "Hi" }] }),
+      });
+      assert.equal(response.status, status);
+      assert.deepEqual(await response.json(), { error });
+    });
+  }
+});
+
 test("rejects unauthorized production requests before reading the body", async () => {
   await withServer({
     env: { ...env, NODE_ENV: "production", AUTH_MODE: "jwt", JWT_SECRET: "test-secret-at-least-32-characters" },

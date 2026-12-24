@@ -43,8 +43,8 @@ export async function completeChat(messages, env, fetchImpl = fetch) {
       }),
       signal: AbortSignal.timeout(30_000),
     });
-  } catch {
-    throw new Error("openrouter_network_error");
+  } catch (error) {
+    throw new Error(error?.name === "TimeoutError" ? "openrouter_timeout" : "openrouter_network_error");
   }
 
   if (!response.ok) throw new Error(`openrouter_http_${response.status}`);

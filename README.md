@@ -8,7 +8,7 @@ Each announcement is a card in a deck. Swipe it (or use the arrow keys, wheel or
 
 Admins add events from their **Dashboard**: upload a photo, drag and zoom it into place, choose its shape, colour and title font (text limits are in `src/lib/limits.js`), and add the people behind it by username. Their name and photo come from their account, so only people who have logged in can be found. An admin who sets a **Personal role** in Settings is added to their new events with it. The app is black and white until a poster brings colour, with Material You: it takes its whole scheme from the poster on top of the deck, whose colour comes from its photo by default. Corners are kept nearly square; their sizes are in `src/index.css`.
 
-- Events, communities, join requests and uploaded photos are kept on the server (`server/clubs.js`), so everyone sees the same. Tickets stay in the browser, and so do posters people made before only admins could.
+- Events, communities, achievements, join requests and uploaded photos are kept on the server (`server/clubs.js`), so everyone sees the same. Tickets stay in the browser, and so do posters people made before only admins could.
 - `server/clubs-seed.js` is what a new server starts with. After the first change by an admin, `data/clubs.json` is used instead.
 - `src/lib/theme.js` turns one colour into a Material 3 colour scheme and `src/lib/fonts.js` lists the title fonts, matched by capital height so every title looks the same size; `src/components/PosterCard.jsx` draws the picture side of a poster and `PosterEditor.jsx` edits it.
 - With `prefers-reduced-motion`, cards are still and swap without animation.
@@ -26,7 +26,13 @@ Any 42 account from any campus can log in.
 
 Each club has its own admin account. **Admin login** on the login screen asks for the club and a password, and works without 42. Every club starts with the password in `server/auth.js`, which anyone who can read this repository knows, so **give each club its own on a live site** with variables such as `ADMIN_PASSWORD_AKASEC` or `ADMIN_PASSWORD_CP_Z3R0`. `ADMIN_PASSWORD` is for the clubs without one.
 
-Admins land on a dashboard where they add and change their club's events and communities, and accept or decline requests to join it. Students send those with a form in **My Space** or under **Clubs**. The answer reaches them as a notification, within 15 seconds if SPARK is open and otherwise at their next visit, and a red dot stays on their photo until they open My Space. The server refuses changes to another club. The clubs are listed in `server/clubs-seed.js`.
+Admins land on a dashboard where they add and change their club's events and communities, and accept or decline requests to join it. Students send those with a form in **My Space** or under **Clubs**. The answer reaches them as a notification, within 15 seconds if SPARK is open and otherwise at their next visit, and a red dot stays on their photo until they open My Space. A club's banner under **Clubs** opens its page, with its members (everyone whose request was accepted), achievements and past events; its admins add and change the achievements there. **Submit club idea** in My Space lets students suggest up to three new clubs, with a logo and banner. Once the Sparklers approve them, the one with the highest score and the newest are at the top of **Clubs**, where everyone can vote once on each and discuss it. The server refuses changes to another club. The clubs are listed in `server/clubs-seed.js`.
+
+## Sparklers
+
+**Sparklers login** leads to a dashboard with two pages. **Club ideas** has every idea students sent; only approved ones are shown to others, and a decision can be changed later. **Bans** keeps people from logging in: they are logged out everywhere, and a ban holds even if the account is deleted. What they wrote stays. Sparklers share one account and have no access to the rest of the app.
+
+While developing, the password is the one in `server/auth.js`. On a live site (Railway, or `NODE_ENV=production`) that one does not work, so set `SPARKLERS_PASSWORD`. **Staff login** is only a placeholder.
 
 ## Communities
 
@@ -89,7 +95,7 @@ Lea can still run as a separate service with `npm run assistant`, for apps with 
 - `messages` holds up to 40 turns and 60,000 characters, ending with a user turn. The browser leaves out the oldest beyond that.
 - `context` is put together in `src/lib/lea.js` for every question: all clubs, events and communities, and the student's name, login, campus, settings, tickets and requests to join. A field that is `null` was never filled in; a list that is `null` could not be loaded. The names of the people behind an event are not sent.
 
-The answer is `{ "version": 2, "assistantText": "...", "widgets": [] }`. The model is held to a JSON schema (`RESPONSE_SCHEMA` in `assistant/response.js`), so `OPENROUTER_MODEL` and the fallbacks must support **structured outputs** on OpenRouter. If the answer is still not that JSON, Lea asks once more and then reports an error; plain text is never shown. `assistantText` may contain simple Markdown; raw HTML and images are not rendered.
+The answer is `{ "version": 2, "assistantText": "...", "widgets": [] }`. The model is held to a JSON schema (`RESPONSE_SCHEMA` in `assistant/response.js`), so `OPENROUTER_MODEL` and the fallbacks must support **structured outputs** on OpenRouter. If the answer is still not that JSON, Lea asks once more and then reports an error; plain text is never shown. When the service fails, the browser sends the question up to twice more (`src/lib/retry.js`). When there is no connection, its own or the server's (`ai_unreachable`), it keeps trying until the answer arrives or the student stops it. Each try counts towards the limit per person, except when the AI could not be reached. `assistantText` may contain simple Markdown; raw HTML and images are not rendered.
 
 ## Widgets
 
@@ -99,7 +105,7 @@ Widgets appear below the answer. They only say what to show, by id; the app fill
 | --- | --- |
 | `{ "type": "event", "id": "..." }` | The event's card, which opens its details |
 | `{ "type": "club", "id": "..." }` | The club's card, which opens it under Clubs |
-| `{ "type": "button", "destination": "...", "label": "...", "id": "..." }` | A button to a screen: `discover`, `events`, `clubs`, `communities`, `tickets` (My Space), `profile`, `settings`, `dashboard` (admins only), or, with an `id`, one `event`, `club` or `community` |
+| `{ "type": "button", "destination": "...", "label": "...", "id": "..." }` | A button to a screen: `discover`, `events`, `clubs`, `communities`, `tickets`, `space` (My Space, students only), `profile`, `settings`, `dashboard` (admins only), or, with an `id`, one `event`, `club` or `community` |
 
 To add a widget, define it in `assistant/response.js`, describe it in `assistant/prompts.js`, and add its component to `RENDERERS` in `src/components/ChatWidget.jsx`. A new destination also needs a place in `go` in `src/App.jsx`. Lea cannot join clubs or take tickets herself; she only leads people to the right place.
 

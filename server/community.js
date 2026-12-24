@@ -3,7 +3,7 @@ import { fail, rateLimit, readJson, sendError, sendJson } from "./http.js";
 import { loadJson, saveJson } from "./store.js";
 
 const BASE = "/api/community/";
-const ROOM = /^(global|(poster|community):[\w-]{1,64})$/;
+const ROOM = /^(global|(poster|community|idea):[\w-]{1,64})$/;
 const MAX_TEXT = 500;
 const MAX_PER_ROOM = 500;
 const MAX_TOTAL = 20_000;
@@ -12,7 +12,7 @@ const MAX_STREAMS_EACH = 12;
 const SAVE_DELAY_MS = 200;
 const HEARTBEAT_MS = 25_000;
 
-// The communities (the first one is "global") and the thread under each poster. All are rooms of messages: people read a
+// The communities (the first one is "global") and the thread under each poster and club idea. All are rooms of messages: people read a
 // room as a live stream (server-sent events) and write to it with small POST requests. Everything here
 // needs a login, and the server decides who a message is from.
 export function createCommunity({ file, auth }) {

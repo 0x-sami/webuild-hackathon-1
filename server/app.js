@@ -31,7 +31,9 @@ export function createApp({ env }) {
     if (new URL(request.url ?? "/", "http://localhost").pathname !== CHAT_PATH) return next();
     try {
       // Every answer costs money, so there is a limit per person.
-      checkQuestions(auth.requireUser(request).id);
+      const takeBack = checkQuestions(auth.requireUser(request).id);
+      // Unless the AI could not be reached: that cost nothing, and the browser keeps trying.
+      response.on("finish", () => { if (response.statusCode === 504) takeBack(); });
     } catch (error) {
       return sendError(response, error);
     }

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import MessageList from "./MessageList";
 import ChatInput from "./ChatInput";
@@ -12,7 +12,12 @@ function ChatWindow({ onClose, onSend = placeholderReply, app })
 	const [messages, setMessages] = useState([]);
 	const [draft, setDraft] = useState("");
 	const [busy, setBusy] = useState(false);
+	// Why the question is being sent again, or null: "connection" or "service".
+	const [retrying, setRetrying] = useState(null);
 	const request = useRef(null);
+
+	// Without a connection a question is sent until it gets through, but not after logging out.
+	useEffect(() => () => request.current?.abort(), []);
 
 	const send = async (text) =>
 	{
@@ -22,13 +27,14 @@ function ChatWindow({ onClose, onSend = placeholderReply, app })
 		setMessages(history);
 		setDraft("");
 		setBusy(true);
+		setRetrying(null);
 		let reply;
 		try
 		{
 			const { assistantText, widgets } = await onSend(
 				// Error messages were never said by Lea.
 				history.filter(({ failed }) => !failed).map(({ role, text, widgets }) => ({ role, content: text, widgets })),
-				{ signal: controller.signal },
+				{ signal: controller.signal, onRetry: setRetrying },
 			);
 			reply = { text: assistantText, widgets };
 		}
@@ -63,7 +69,7 @@ function ChatWindow({ onClose, onSend = placeholderReply, app })
 					<X size={18} strokeWidth={1.5} />
 				</button>
 			</header>
-			<MessageList messages={messages} busy={busy} app={app} />
+			<MessageList messages={messages} busy={busy} retrying={retrying} app={app} />
 			<ChatInput
 				value={draft}
 				onChange={setDraft}

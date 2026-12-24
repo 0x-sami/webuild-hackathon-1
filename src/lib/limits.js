@@ -1,3 +1,6 @@
+// How many club ideas one student can have in at once.
+export const MAX_IDEAS = 3;
+
 // Most characters each text may have, chosen so it still fits where it is shown. The server
 // enforces them too.
 export const LIMITS = {
@@ -11,4 +14,7 @@ export const LIMITS = {
 	message: 500,
 	why: 500,
 	experience: 300,
+	idea: 500,
+	achievement: 60,
+	achievementDetails: 300,
 };

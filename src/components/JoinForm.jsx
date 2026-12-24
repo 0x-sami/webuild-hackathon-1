@@ -16,7 +16,7 @@ export function JoinFields({ user, form, onChange })
 			<Field label="Your username" required readOnly value={user.login} />
 			<Field label="Why do you want to join?" required area maxLength={LIMITS.why} value={form.why} onChange={set("why")} />
 			<Field label="What have you done before?" area maxLength={LIMITS.experience} placeholder="Projects, skills, other clubs" value={form.experience} onChange={set("experience")} />
-			<p className="text-sm text-(--soft-ink)">The club's admins will see this. Your username comes from your 42 login.</p>
+			<p className="text-sm text-(--soft-ink)">The club's admins will see this. Your username comes from your 42 login. If they accept, you're listed as a member on the club's page.</p>
 		</>
 	);
 }

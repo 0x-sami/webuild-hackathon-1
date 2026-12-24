@@ -139,6 +139,7 @@ const format = (options) =>
 };
 
 export const eventDate = format({ weekday: "short", day: "numeric", month: "short" });
+export const eventFullDate = format({ day: "numeric", month: "short", year: "numeric" });
 export const eventDay = format({ day: "numeric" });
 export const eventWeekday = format({ weekday: "short" });
 export const eventMonth = format({ month: "long", year: "numeric" });

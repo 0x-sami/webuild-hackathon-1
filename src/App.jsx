@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
-import { CalendarDays, LayoutDashboard, Layers, MessagesSquare, Users } from "lucide-react";
+import { CalendarDays, LayoutDashboard, Layers, MessagesSquare, Ticket, Users } from "lucide-react";
 import { sendAssistantMessage } from "./assistantApi";
 import ClubDetails from "./components/ClubDetails";
+import ClubPage from "./components/ClubPage";
 import ClubsView from "./components/ClubsView";
 import CommunityView from "./components/CommunityView";
 import DashboardView from "./components/DashboardView";
@@ -16,6 +17,8 @@ import PosterEditor from "./components/PosterEditor";
 import ProfileMenu from "./components/ProfileMenu";
 import ProfileView from "./components/ProfileView";
 import SettingsView from "./components/SettingsView";
+import TicketsView from "./components/TicketsView";
+import SparklersView from "./components/SparklersView";
 import ViewPanel from "./components/ViewPanel";
 import { asHost, asPerson, loadAccount, logOut, useAccount } from "./lib/account";
 import { clubsNow, GENERAL, markSeen, refreshClubs, removeEvent, saveEvent, useClubs } from "./lib/clubs";
@@ -52,13 +55,15 @@ function savedTickets(userId)
 function Spark({ user })
 {
 	const { posters: own, ready } = usePosters();
-	const { clubs, posters: events, requests, status } = useClubs();
+	const { clubs, posters: events, requests, ideas, members, achievements, status } = useClubs();
 	const posters = useMemo(() => ordered([...events, ...own]), [events, own]);
 	const [view, setView] = useState(user.admin ? "dashboard" : "posters");
 	// The community being read, or null for the list of them.
 	const [room, setRoom] = useState(null);
 	// The club to scroll to, as { club }, when Lea leads to one.
 	const [clubFocus, setClubFocus] = useState(null);
+	// The name of the club whose page is open, or null for the list of them.
+	const [clubName, setClubName] = useState(null);
 	const [joined, setJoined] = useState(() => savedTickets(user.id));
 	const [passed, setPassed] = useState([]);
 	const [currentId, setCurrentId] = useState(null);
@@ -71,12 +76,13 @@ function Spark({ user })
 	const current = queue.find(({ id }) => id === currentId) ?? queue[0];
 	// Material You: the whole app takes its colours from the poster on top.
 	const colors = theme(current?.seed ?? DEFAULT_SEED);
+	const clubOpen = clubs.find(({ club }) => club === clubName);
 	const details = posters.find(({ id }) => id === detailsId) ?? null;
 	const handled = posters.find(({ id }) => id === notice?.posterId);
 	// Answers to this person's own requests that they have not seen yet. As text, so it only changes with them.
 	const news = user.admin ? [] : requests.filter(({ seen }) => seen === false);
 	const newsKey = news.map(({ id, status }) => `${id} ${status}`).join();
-	const waiting = !user.admin && requests.some(({ status }) => status === "pending");
+	const waiting = !user.admin && (requests.some(({ status }) => status === "pending") || ideas.some(({ mine, status }) => mine && status === "pending"));
 	const announced = useRef("");
 
 	useEffect(() =>
@@ -88,8 +94,8 @@ function Spark({ user })
 	useEffect(() =>
 	{
 		if (!notice) return;
-		// The photo whose menu holds the ticket hops, so people know where to look for it.
-		const icon = document.querySelector("[data-account]");
+		// The tab that holds the ticket hops, so people know where to look for it.
+		const icon = document.querySelector("[data-section=tickets]");
 		if (notice.saved && !reducedMotion()) gsap.fromTo(icon, { y: 0 }, { keyframes: { y: [0, -12, 0, -5, 0] }, duration: 0.6, delay: 0.35, clearProps: "transform" });
 		const timer = setTimeout(() => setNotice(null), NOTICE_MS);
 		return () => clearTimeout(timer);
@@ -145,7 +151,7 @@ function Spark({ user })
 		return () => { meta.content = theme(DEFAULT_SEED)["--bg"]; };
 	}, [colors]);
 
-	// Someone waiting for a club hears about it without reloading.
+	// Someone waiting for a club, or for their idea to be approved, hears about it without reloading.
 	useEffect(() =>
 	{
 		if (!waiting) return;
@@ -174,12 +180,15 @@ function Spark({ user })
 	const openDetails = ({ id }) => setDetailsId(id);
 
 	// Lea gets everything as it is now, including what admins changed since the last refresh.
-	const askLea = async (messages, { signal }) =>
+	const askLea = (messages, { signal, onRetry }) =>
 	{
-		await refreshClubs();
-		const now = clubsNow();
-		const context = leaContext({ ...now, user, joined, general: GENERAL, loaded: now.status === "ready", posters: ordered([...now.posters, ...own]) });
-		return sendAssistantMessage(messages, { signal, context });
+		const getContext = async () =>
+		{
+			await refreshClubs();
+			const now = clubsNow();
+			return leaContext({ ...now, user, joined, general: GENERAL, loaded: now.status === "ready", posters: ordered([...now.posters, ...own]) });
+		};
+		return sendAssistantMessage(messages, { signal, onRetry, getContext });
 	};
 
 	const select = (id) =>
@@ -187,6 +196,7 @@ function Spark({ user })
 		setView(id);
 		setNotice(null);
 		setClubFocus(null);
+		setClubName(null);
 		if (id === "community") setRoom(null);
 	};
 
@@ -194,7 +204,7 @@ function Spark({ user })
 	const go = (destination, id) =>
 	{
 		if (destination === "event") return setDetailsId(id);
-		select({ discover: "posters", club: "clubs", communities: "community", tickets: "space" }[destination] ?? destination);
+		select({ discover: "posters", club: "clubs", communities: "community" }[destination] ?? destination);
 		if (destination === "club") setClubFocus({ club: id });
 		if (destination === "community") setRoom(id);
 	};
@@ -237,10 +247,11 @@ function Spark({ user })
 
 	const sections = [
 		...(user.admin ? [{ id: "dashboard", label: "Dashboard", icon: LayoutDashboard }] : []),
-		{ id: "posters", label: "Discover", icon: Layers },
-		{ id: "events", label: "What's on", icon: CalendarDays },
 		{ id: "clubs", label: "Clubs", icon: Users },
 		{ id: "community", label: "Communities", icon: MessagesSquare },
+		{ id: "posters", label: "Discover", icon: Layers },
+		{ id: "tickets", label: "Tickets", icon: Ticket },
+		{ id: "events", label: "What's on", icon: CalendarDays },
 	];
 
 	return (
@@ -258,7 +269,7 @@ function Spark({ user })
 						canEdit={canEdit}
 						onEdit={edit}
 						onCreate={user.admin ? create : undefined}
-						onRestart={() => { setPassed([]); if (passed.length === 0) setView("space"); }}
+						onRestart={() => { setPassed([]); if (passed.length === 0) setView("tickets"); }}
 					/>
 				</div>
 			)}
@@ -272,13 +283,28 @@ function Spark({ user })
 				<EventsView posters={posters} joined={joined} onDetails={openDetails} />
 			</ViewPanel>
 			<ViewPanel open={view === "clubs"} label="Clubs">
-				<ClubsView focus={clubFocus} user={user} clubs={clubs} posters={posters} requests={requests} onDetails={openDetails} onCommunity={(id) => { setRoom(id); setView("community"); }} />
+				{clubOpen ? (
+					<ClubPage
+						key={clubName}
+						club={clubOpen}
+						user={user}
+						posters={posters}
+						members={members}
+						achievements={achievements}
+						status={requests.find(({ club }) => club === clubName)?.status}
+						onDetails={openDetails}
+						onBack={() => { setClubName(null); setClubFocus({ club: clubName }); }}
+					/>
+				) : <ClubsView focus={clubFocus} user={user} ideas={ideas.filter(({ status: decision }) => decision === "approved")} clubs={clubs} posters={posters} requests={requests} onOpen={setClubName} onDetails={openDetails} onCommunity={(id) => { setRoom(id); setView("community"); }} />}
 			</ViewPanel>
 			<ViewPanel open={view === "community"} label="Communities">
 				<CommunityView clubs={clubs} room={room} onOpen={setRoom} />
 			</ViewPanel>
-			<ViewPanel open={view === "space"} label="My Space">
-				<MySpaceView user={user} clubs={clubs} posters={posters} joined={joined} requests={requests} onDetails={openDetails} onCommunity={(id) => { setRoom(id); setView("community"); }} />
+			<ViewPanel open={view === "tickets"} label="Tickets">
+				<TicketsView posters={posters} joined={joined} onDetails={openDetails} />
+			</ViewPanel>
+			<ViewPanel open={!user.admin && view === "space"} label="My Space">
+				<MySpaceView user={user} ideas={ideas.filter(({ mine }) => mine)} clubs={clubs} posters={posters} requests={requests} onDetails={openDetails} onCommunity={(id) => { setRoom(id); setView("community"); }} />
 			</ViewPanel>
 			<ViewPanel open={view === "profile"} label="Profile">
 				<ProfileView user={user} posters={posters} onDetails={openDetails} />
@@ -328,7 +354,8 @@ function App()
 {
 	const { status, user } = useAccount();
 	if (status === "loading") return null;
-	return user ? <Spark key={user.id} user={user} /> : <LoginScreen />;
+	if (!user) return <LoginScreen />;
+	return user.sparkler ? <SparklersView /> : <Spark key={user.id} user={user} />;
 }
 
 export default App;

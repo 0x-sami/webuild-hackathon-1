@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { createApp } from "./app.js";
 import { startFake42 } from "./fake42.js";
+import { rateLimit } from "./http.js";
 
 const UID = "u-test-0123456789abcdef";
 const SECRET = "s-test-0123456789abcdef";
@@ -139,7 +140,7 @@ test("nothing works without logging in", async (t) => {
   const { browser } = await start(t);
   const guest = browser();
   assert.equal((await guest.listen("global")).status, 401);
-  for (const path of ["community/messages", "community/likes", "community/remove", "auth/settings", "auth/delete", "clubs/join", "clubs/poster", "clubs/club", "clubs/decide", "clubs/photos", "v1/chat"]) {
+  for (const path of ["community/messages", "community/likes", "community/remove", "auth/settings", "auth/delete", "clubs/join", "clubs/poster", "clubs/club", "clubs/decide", "clubs/achievement", "clubs/idea", "clubs/vote", "clubs/review", "clubs/photos", "auth/ban", "auth/unban", "v1/chat"]) {
     assert.equal((await guest.post(`/api/${path}`, { room: "global", text: "hi" })).status, 401, path);
   }
   guest.jar.set("clubhub_session", "made-up");
@@ -260,6 +261,16 @@ test("bad input and flooding are refused", async (t) => {
   assert.equal(results.at(-1), 429);
 });
 
+test("a time that is taken back does not count towards a limit", () => {
+  const check = rateLimit(2, 60_000);
+  check("sam");
+  const takeBack = check("sam");
+  assert.throws(() => check("sam"), /too_fast/);
+  takeBack();
+  check("sam");
+  assert.throws(() => check("sam"), /too_fast/);
+});
+
 test("two tabs count once, and logging out ends the session and its streams", async (t) => {
   const { browser } = await start(t);
   const [sam, lina] = [browser(), browser()];
@@ -338,13 +349,70 @@ test("the password logs in as admin, and only the right one", async (t) => {
   assert.equal(statuses.at(-1), 429);
 });
 
+test("Sparklers have their own login, and nothing but their dashboard", async (t) => {
+  const { browser } = await start(t);
+  const [sparkler, admin] = [browser(), browser()];
+  assert.equal((await sparkler.post("/api/auth/sparklers", { password: "wrong" })).status, 403);
+  assert.equal((await sparkler.post("/api/auth/sparklers", { password: "verycoolpassword" })).body.sparkler, true);
+  assert.deepEqual(Object.keys(await (await sparkler.go("/api/clubs")).json()), ["ideas"]);
+  for (const path of ["clubs/join", "clubs/poster", "clubs/idea", "clubs/vote", "clubs/photos", "auth/settings", "auth/delete", "v1/chat"]) {
+    assert.equal((await sparkler.post(`/api/${path}`, {})).status, 403, path);
+  }
+  assert.equal((await sparkler.say("global", "hi")).status, 403);
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  assert.deepEqual((await (await admin.go("/api/auth/people?q=spark")).json()).people, []);
+
+  // On a live site the public password does not work.
+  const live = await start(t, { extra: { NODE_ENV: "production" } });
+  assert.equal((await live.browser().post("/api/auth/sparklers", { password: "verycoolpassword" })).status, 503);
+  const own = await start(t, { extra: { NODE_ENV: "production", SPARKLERS_PASSWORD: "shiny" } });
+  assert.equal((await own.browser().post("/api/auth/sparklers", { password: "verycoolpassword" })).status, 403);
+  assert.equal((await own.browser().post("/api/auth/sparklers", { password: "shiny" })).status, 200);
+});
+
+test("a ban logs someone out and keeps them out, until it is lifted", async (t) => {
+  const { browser, data } = await start(t);
+  const [sparkler, sam, lina, admin] = [browser(), browser(), browser(), browser()];
+  await sam.login("samriver");
+  await lina.login("lcosta");
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  await sparkler.post("/api/auth/sparklers", { password: "verycoolpassword" });
+  const ban = (who, login) => who.post("/api/auth/ban", { login });
+  for (const who of [lina, admin]) {
+    assert.equal((await ban(who, "samriver")).status, 403);
+    assert.equal((await who.post("/api/auth/unban", { login: "samriver" })).status, 403);
+    assert.equal((await who.go("/api/auth/bans")).status, 403);
+  }
+  assert.equal((await ban(sparkler, "Akasec admin")).status, 403);
+  assert.equal((await ban(sparkler, "Sparklers")).status, 403);
+  assert.equal((await ban(sparkler, "not a login!")).status, 400);
+
+  const chat = await sam.listen("global");
+  await chat.until("init");
+  await ban(sparkler, "SamRiver");
+  assert.deepEqual((await ban(sparkler, "samriver")).body.bans.map(({ login }) => login), ["samriver"]);
+  assert.equal(await chat.until("never"), "ended");
+  assert.equal((await sam.me()).user, null);
+  assert.match((await sam.login("samriver")).headers.get("location"), /login=banned/);
+  assert.equal((await sam.me()).user, null);
+  assert.equal(JSON.parse(readFileSync(join(data, "accounts.json"), "utf8")).bans.length, 1);
+
+  // Someone who deleted their account, or was never here, can be banned by name.
+  await lina.post("/api/auth/delete");
+  await ban(sparkler, "lcosta");
+  assert.match((await lina.login("lcosta")).headers.get("location"), /login=banned/);
+  assert.deepEqual((await sparkler.post("/api/auth/unban", { login: "samriver" })).body.bans.map(({ login }) => login), ["lcosta"]);
+  await sam.login("samriver");
+  assert.equal((await sam.me()).user.login, "samriver");
+});
+
 test("only admins can change events and communities", async (t) => {
   const { app, browser, data } = await start(t);
   const [admin, sam] = [browser(), browser()];
   await sam.login("samriver");
   await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
   assert.equal((await sam.me()).user.admin, undefined);
-  for (const path of ["poster", "poster-remove", "club", "decide", "photos"]) {
+  for (const path of ["poster", "poster-remove", "club", "decide"]) {
     assert.equal((await sam.post(`/api/clubs/${path}`, EVENT)).status, 403, path);
   }
 
@@ -418,7 +486,7 @@ test("names typed in before people had accounts can stay on an event", async (t)
   assert.deepEqual(await save([{ ...typed, name: "Changed", role: "Mentor" }]), [{ ...typed, role: "Mentor" }]);
 });
 
-test("admins upload photos, and nothing else gets in or out", async (t) => {
+test("photos can be uploaded, and nothing else gets in or out", async (t) => {
   const { browser } = await start(t);
   const [admin, sam] = [browser(), browser()];
   await sam.login("samriver");
@@ -432,6 +500,10 @@ test("admins upload photos, and nothing else gets in or out", async (t) => {
   assert.equal((await send(PNG, "text/plain")).status, 415);
   assert.equal((await sam.go("/api/clubs/photos/..%2Faccounts.json")).status, 404);
   assert.equal((await browser().go(`/${photo}`)).status, 401);
+  // Students need them for club ideas, but get fewer.
+  const statuses = [];
+  for (let i = 0; i < 21; i += 1) statuses.push((await sam.go("/api/clubs/photos", { method: "POST", headers: { "Content-Type": "image/png" }, body: PNG })).status);
+  assert.deepEqual([statuses[19], statuses[20]], [200, 429]);
 });
 
 test("people ask to join a club once, and admins decide", async (t) => {
@@ -488,6 +560,100 @@ test("an answer stays news until the person who asked has seen it", async (t) =>
   assert.equal((await mine()).seen, undefined);
   await decide("declined");
   assert.equal((await mine()).seen, false);
+});
+
+test("everyone sees who was accepted into a club, but not what they wrote", async (t) => {
+  const { browser } = await start(t);
+  const [admin, sam, lina] = [browser(), browser(), browser()];
+  await sam.login("samriver");
+  await lina.login("lcosta");
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  const { body: { requests: [{ id }] } } = await sam.post("/api/clubs/join", { club: "Akasec", why: "a secret reason" });
+  const seen = async () => (await lina.go("/api/clubs")).json();
+  assert.deepEqual((await seen()).members, []);
+  await admin.post("/api/clubs/decide", { id, status: "accepted" });
+  const view = await seen();
+  assert.deepEqual(view.members.map(({ club, name, fullName }) => [club, name, fullName]), [["Akasec", "samriver", null]]);
+  assert.doesNotMatch(JSON.stringify(view), /secret reason/);
+  await sam.post("/api/auth/settings", { showPhoto: false });
+  assert.equal((await seen()).members[0].photo, null);
+  await admin.post("/api/clubs/decide", { id, status: "declined" });
+  assert.deepEqual((await seen()).members, []);
+});
+
+test("admins manage only their own club's achievements", async (t) => {
+  // A file from before there were achievements.
+  const data = mkdtempSync(join(tmpdir(), "clubhub-"));
+  writeFileSync(join(data, "clubs.json"), JSON.stringify({ version: 1, clubs: [], posters: [], requests: [] }));
+  const { browser } = await start(t, { data });
+  const [admin, other, sam] = [browser(), browser(), browser()];
+  await sam.login("samriver");
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  await other.post("/api/auth/password", { club: "WeBuild", password: "verycoolpassword" });
+  const save = (who, input) => who.post("/api/clubs/achievement", input);
+  const won = { title: " Won a CTF ", date: "2026-05-02", club: "WeBuild" };
+  assert.equal((await save(sam, won)).status, 403);
+  for (const bad of [{ title: " " }, { title: "x".repeat(61) }, { title: "x", date: "2026-99-99" }, { title: "x", date: "May" }]) assert.equal((await save(admin, bad)).status, 400);
+  const { body: { achievements: [saved] } } = await save(admin, won);
+  assert.deepEqual({ ...saved, id: "" }, { id: "", club: "Akasec", title: "Won a CTF", date: "2026-05-02", details: "" });
+  assert.equal((await save(other, saved)).status, 403);
+  assert.equal((await other.post("/api/clubs/achievement-remove", { id: saved.id })).status, 403);
+  assert.equal((await save(admin, { ...saved, id: "nope" })).status, 404);
+  await save(admin, { ...saved, details: "In Rabat" });
+  assert.deepEqual((await (await sam.go("/api/clubs")).json()).achievements, [{ ...saved, details: "In Rabat" }]);
+  assert.deepEqual((await admin.post("/api/clubs/achievement-remove", { id: saved.id })).body.achievements, []);
+});
+
+test("students send ideas for clubs, and everyone votes once a Sparkler approved them", async (t) => {
+  const { browser, data } = await start(t);
+  const [admin, sam, lina] = [browser(), browser(), browser()];
+  await sam.login("samriver");
+  await lina.login("lcosta");
+  await admin.post("/api/auth/password", { club: "Akasec", password: "verycoolpassword" });
+  const { photo } = await (await sam.go("/api/clubs/photos", { method: "POST", headers: { "Content-Type": "image/png" }, body: PNG })).json();
+  const idea = { name: " Chess Club ", purpose: "Playing chess", need: "There is none", audience: "Everyone", logo: photo, banner: "https://elsewhere.com/x.png", login: "lcosta" };
+  const send = (who, extra) => who.post("/api/clubs/idea", { ...idea, ...extra });
+  for (const key of ["name", "purpose", "need", "audience"]) assert.equal((await send(sam, { [key]: " " })).status, 400, key);
+  assert.equal((await send(admin)).status, 403);
+  const { body: { ideas: [saved] } } = await send(sam);
+  assert.deepEqual([saved.name, saved.author.name, saved.logo, saved.banner], ["Chess Club", "samriver", photo, null]);
+  // Until then, only whoever sent it can see it.
+  const sparkler = browser();
+  assert.equal((await sparkler.post("/api/auth/sparklers", { password: "verycoolpassword" })).status, 200);
+  const seen = async (who) => (await (await who.go("/api/clubs")).json()).ideas.map(({ status }) => status);
+  const review = (who, status, id = saved.id) => who.post("/api/clubs/review", { id, status });
+  assert.deepEqual([await seen(sam), await seen(lina), await seen(admin), await seen(sparkler)], [["pending"], [], [], ["pending"]]);
+  assert.equal((await lina.post("/api/clubs/vote", { id: saved.id, vote: 1 })).status, 404);
+  for (const who of [sam, lina, admin]) assert.equal((await review(who, "approved")).status, 403);
+  assert.equal((await review(sparkler, "great")).status, 400);
+  assert.equal((await review(sparkler, "approved", "nope")).status, 404);
+  await review(sparkler, "declined");
+  assert.deepEqual([await seen(sam), await seen(lina)], [["declined"], []]);
+  await review(sparkler, "approved");
+  assert.deepEqual(await seen(lina), ["approved"]);
+  const vote = async (who, value) => (await who.post("/api/clubs/vote", { id: saved.id, vote: value })).body.ideas?.[0];
+  assert.equal((await vote(lina, 1)).score, 1);
+  assert.equal((await vote(lina, 1)).score, 1);
+  assert.equal((await vote(admin, 1)).score, 2);
+  const down = await vote(lina, -1);
+  assert.deepEqual([down.score, down.vote, down.mine, down.votes, down.user], [0, -1, false, undefined, undefined]);
+  assert.equal((await vote(lina, 0)).score, 1);
+  assert.equal(await vote(lina, 100), undefined);
+  assert.equal((await lina.post("/api/clubs/vote", { id: "nope", vote: 1 })).status, 404);
+  await vote(lina, 1);
+  await lina.say(`idea:${saved.id}`, "I would join");
+  assert.equal((await (await sam.listen(`idea:${saved.id}`)).until("init"))[0].text, "I would join");
+  assert.equal((await lina.post("/api/clubs/idea-remove", { id: saved.id })).status, 404);
+  for (let i = 0; i < 2; i += 1) assert.equal((await send(sam)).status, 200);
+  assert.equal((await send(sam)).status, 409);
+  assert.equal((await sam.post("/api/clubs/idea-remove", { id: saved.id })).body.ideas.length, 2);
+  const left = (await (await sam.go("/api/clubs")).json()).ideas[0].id;
+  await review(sparkler, "approved", left);
+  assert.equal((await lina.post("/api/clubs/vote", { id: left, vote: 1 })).body.ideas[0].score, 1);
+  await lina.post("/api/auth/delete");
+  assert.equal((await (await sam.go("/api/clubs")).json()).ideas[0].score, 0);
+  await sam.post("/api/auth/delete");
+  assert.deepEqual(JSON.parse(readFileSync(join(data, "clubs.json"), "utf8")).ideas, []);
 });
 
 test("an admin cannot touch another club", async (t) => {

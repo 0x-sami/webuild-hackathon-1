@@ -46,7 +46,8 @@ export async function readJson(request) {
   throw fail(400, "invalid_json");
 }
 
-// Returns a check that throws once someone has done something `limit` times within `windowMs`.
+// Returns a check that throws once someone has done something `limit` times within `windowMs`. The check
+// returns a function that takes that one time back.
 export function rateLimit(limit, windowMs) {
   const recent = new Map();
   return (key) => {
@@ -55,5 +56,12 @@ export function rateLimit(limit, windowMs) {
     const times = (recent.get(key) ?? []).filter((time) => time > now - windowMs);
     if (times.length >= limit) throw fail(429, "too_fast");
     recent.set(key, [...times, now]);
+    return () => {
+      const counted = recent.get(key) ?? [];
+      const at = counted.indexOf(now);
+      const left = counted.filter((_, i) => i !== at);
+      if (left.length > 0) recent.set(key, left);
+      else recent.delete(key);
+    };
   };
 }

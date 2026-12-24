@@ -13,6 +13,9 @@ const CALLBACK = "/api/auth/callback/42";
 const LOCAL = `http://localhost:5173${CALLBACK}`;
 // The code is public, and so is this password: see adminPassword for how to replace it on a live site.
 const ADMIN_PASSWORD = "verycoolpassword";
+const SPARKLERS = "sparklers";
+const LOGIN = /^[a-z0-9][a-z0-9_-]{1,31}$/;
+const MAX_BANS = 5000;
 const MAX_ROLE = 24;
 const MAX_FOUND = 8;
 export const DEFAULT_SETTINGS = { showPhoto: true, showName: false, animations: true };
@@ -80,13 +83,18 @@ export function createAuth({ env, file }) {
   // ADMIN_PASSWORD_AKASEC is for that club alone, ADMIN_PASSWORD for all clubs without their own.
   const adminPassword = (club) =>
     env[`ADMIN_PASSWORD_${slug(club).toUpperCase().replaceAll("-", "_")}`]?.trim() || env.ADMIN_PASSWORD?.trim() || ADMIN_PASSWORD;
+  // Sparklers can ban anyone, so the public password only works while developing.
+  const live = Boolean(env.RAILWAY_ENVIRONMENT_NAME || env.RAILWAY_PUBLIC_DOMAIN || env.NODE_ENV === "production");
+  const sparklersPassword = env.SPARKLERS_PASSWORD?.trim() || (live ? null : ADMIN_PASSWORD);
   const checkGuesses = rateLimit(20, 60_000);
-  const { users, sessions } = loadJson(file, { users: {}, sessions: {} });
+  // Bans go by 42 login, and by id where it is known, so deleting an account does not undo one.
+  const { users, sessions, bans = [] } = loadJson(file, { users: {}, sessions: {} });
+  const isBanned = ({ id, login }) => bans.some((ban) => ban.id === id || ban.login === login.toLowerCase());
   const listeners = { change: [], remove: [] };
 
   const save = () => {
     for (const [key, { expires }] of Object.entries(sessions)) if (expires < Date.now()) delete sessions[key];
-    saveJson(file, { version: 1, users, sessions });
+    saveJson(file, { version: 1, users, sessions, bans });
   };
 
   const cookie = (request, name, value, seconds) =>
@@ -102,9 +110,20 @@ export function createAuth({ env, file }) {
     // An admin without a club that still exists has nothing to manage, and must log in again.
     return user && (!user.admin || CLUB_NAMES.includes(user.club)) ? user : null;
   };
-  const requireUser = (request) => {
+  const requireAnyone = (request) => {
     const user = userOf(request);
     if (!user) throw fail(401, "unauthorized");
+    return user;
+  };
+  // Sparklers only have their dashboard; the rest of the app is closed to them.
+  const requireUser = (request) => {
+    const user = requireAnyone(request);
+    if (user.sparkler) throw fail(403, "forbidden");
+    return user;
+  };
+  const requireSparkler = (request) => {
+    const user = requireAnyone(request);
+    if (!user.sparkler) throw fail(403, "forbidden");
     return user;
   };
 
@@ -124,9 +143,9 @@ export function createAuth({ env, file }) {
   };
 
   // People an admin may put behind an event: anyone who has logged in with 42, and the admin's own account.
-  const canHost = (id, admin) => Object.hasOwn(users, id) && (!users[id].admin || id === admin.id);
+  const canHost = (id, admin) => Object.hasOwn(users, id) && !users[id].sparkler && (!users[id].admin || id === admin.id);
   const findPeople = (admin, query) => {
-    if (!admin.admin) throw fail(403, "forbidden");
+    if (!admin.admin && !admin.sparkler) throw fail(403, "forbidden");
     const wanted = query.trim().toLowerCase();
     if (!wanted) return [];
     const at = ({ login }) => login.toLowerCase().indexOf(wanted);
@@ -219,6 +238,7 @@ export function createAuth({ env, file }) {
       return goHome(request, response, "failed");
     }
 
+    if (isBanned(profile)) return goHome(request, response, "banned");
     goHome(request, response, null, [startSession(request, profile)]);
   };
 
@@ -228,7 +248,7 @@ export function createAuth({ env, file }) {
   const signedOut = (request, response) => sendJson(response, 200, {}, { "Set-Cookie": cookie(request, SESSION_COOKIE, "", 0) });
 
   const sendPhoto = async (request, response, id) => {
-    const viewer = requireUser(request);
+    const viewer = requireAnyone(request);
     const user = Object.hasOwn(users, id ?? "") ? users[id] : null;
     const visible = user && (user.settings.showPhoto || user.id === viewer.id) && photos.accepts(user.photo);
     const photo = visible ? await photos.get(user.photo) : null;
@@ -241,6 +261,8 @@ export function createAuth({ env, file }) {
     response.end(photo.body);
   };
 
+  const listBans = () => bans.map(({ login, at }) => ({ login, at })).sort((a, b) => b.at - a.at);
+
   const actions = {
     async password(request, response) {
       const { club, password } = await readJson(request);
@@ -250,6 +272,38 @@ export function createAuth({ env, file }) {
       const admin = adminOf(club);
       const session = startSession(request, admin);
       sendJson(response, 200, own(users[admin.id]), { "Set-Cookie": session });
+    },
+    async sparklers(request, response) {
+      const { password } = await readJson(request);
+      if (!sparklersPassword) throw fail(503, "not_configured");
+      checkGuesses(SPARKLERS);
+      if (typeof password !== "string" || !same(hash(password), hash(sparklersPassword))) throw fail(403, "wrong_password");
+      const session = startSession(request, { id: SPARKLERS, login: "Sparklers", name: "Sparklers", photo: null, campus: null, sparkler: true });
+      sendJson(response, 200, own(users[SPARKLERS]), { "Set-Cookie": session });
+    },
+    // Keeps someone from logging in, and logs them out everywhere.
+    async ban(request, response) {
+      requireSparkler(request);
+      const { login } = await readJson(request);
+      const wanted = typeof login === "string" ? login.trim().toLowerCase() : "";
+      const user = Object.values(users).find((other) => other.login.toLowerCase() === wanted);
+      if (user?.admin || user?.sparkler) throw fail(403, "forbidden");
+      if (!LOGIN.test(wanted)) throw fail(400, "invalid_login");
+      if (bans.length >= MAX_BANS) throw fail(503, "full");
+      if (!bans.some((ban) => ban.login === wanted)) bans.push({ id: user?.id ?? null, login: wanted, at: Date.now() });
+      if (user) endSessions(user.id);
+      save();
+      // Closes what they have open, and leaves what they wrote.
+      if (user) listeners.remove.forEach((listener) => listener(user.id, { messages: false }));
+      sendJson(response, 200, { bans: listBans() });
+    },
+    async unban(request, response) {
+      requireSparkler(request);
+      const { login } = await readJson(request);
+      const at = bans.findIndex((ban) => ban.login === login);
+      if (at >= 0) bans.splice(at, 1);
+      save();
+      sendJson(response, 200, { bans: listBans() });
     },
     async settings(request, response) {
       const user = requireUser(request);
@@ -294,6 +348,7 @@ export function createAuth({ env, file }) {
     origins: redirects.map(({ origin }) => origin),
     userOf,
     requireUser,
+    requireAnyone,
     person,
     canHost,
     // "change" passes someone's public profile; "remove" passes an id, and whether their messages go too.
@@ -308,7 +363,11 @@ export function createAuth({ env, file }) {
         if (!url.pathname.startsWith("/api/auth/")) return next();
         const name = url.pathname.slice("/api/auth/".length);
         if (name === "me" && request.method === "GET") return sendJson(response, 200, { user: own(userOf(request)), configured, clubs: CLUB_NAMES });
-        if (name === "people" && request.method === "GET") return sendJson(response, 200, { people: findPeople(requireUser(request), url.searchParams.get("q") ?? "") });
+        if (name === "people" && request.method === "GET") return sendJson(response, 200, { people: findPeople(requireAnyone(request), url.searchParams.get("q") ?? "") });
+        if (name === "bans" && request.method === "GET") {
+          requireSparkler(request);
+          return sendJson(response, 200, { bans: listBans() });
+        }
         if (name === "photo" && request.method === "GET") return await sendPhoto(request, response, url.searchParams.get("id"));
         if (!Object.hasOwn(actions, name)) throw fail(404, "not_found");
         if (request.method !== "POST") throw fail(405, "method_not_allowed");

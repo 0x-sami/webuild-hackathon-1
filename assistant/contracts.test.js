@@ -84,6 +84,9 @@ test("keeps only widgets that point at something real", () => {
     { type: "button", destination: "settings", label: "Open settings" },
     { type: "button", destination: "community", id: "global", label: "Open General" },
   ]);
+  const space = JSON.stringify({ assistantText: "Here.", widgets: [{ type: "button", destination: "space", label: "Open My Space" }] });
+  assert.equal(parseAssistantOutput(space, context).widgets.length, 1);
+  assert.equal(parseAssistantOutput(space, { ...context, user: { admin: true } }).widgets.length, 0);
 });
 
 test("reads JSON inside fences or prose, and refuses anything else", () => {
@@ -109,6 +112,8 @@ test("describes the clubs, events and student without inventing or leaking anyth
     loaded: true,
     clubs: [club("Akasec", "a"), club("WeBuild", "b")],
     posters: [poster("ctf", "2026-12-30T18:30", "Security club."), poster("talk", "")],
+    members: [{ club: "Akasec", name: "Secret Person" }],
+    achievements: [{ id: "1", club: "Akasec", title: "Won a CTF", date: "2026-05-02", details: "" }],
     requests: [{ club: "Akasec", status: "pending", why: "private" }],
     joined: ["ctf"],
     general: { room: "global", name: "General" },
@@ -128,7 +133,8 @@ test("describes the clubs, events and student without inventing or leaking anyth
   assert.equal(passed("2026-12-24", new Date(2026, 11, 25, 8)), true);
   assert.equal(passed("2026-12-24T18:00", new Date(2026, 11, 24, 20)), true);
   assert.equal(result.clubs[0].about, "Security club.");
-  assert.deepEqual(result.clubs[1], { id: "WeBuild", name: "WeBuild", about: null, communities: ["WeBuild room"], events: [] });
+  assert.deepEqual(result.clubs[1], { id: "WeBuild", name: "WeBuild", about: null, communities: ["WeBuild room"], events: [], achievements: [] });
+  assert.deepEqual(result.clubs[0].achievements, [{ title: "Won a CTF", date: "2026-05-02", details: null }]);
   assert.deepEqual(result.user, {
     name: "Lina B", login: "lina", campus: "Khouribga", settings: { showName: false },
     clubRequests: [{ club: "Akasec", status: "pending" }],

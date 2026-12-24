@@ -9,11 +9,12 @@ function FloatingNav({ sections, active, onSelect })
 					<button
 						key={id}
 						type="button"
+						data-section={id}
 						onClick={() => onSelect(id)}
 						aria-current={active === id ? "page" : undefined}
-						className={`group flex h-16 min-w-0 flex-auto flex-col items-center justify-center gap-1 rounded-3xl whitespace-nowrap text-xs font-semibold max-[359px]:text-[0.625rem] focus-visible:-outline-offset-6 ${active === id ? "" : "text-(--soft-ink) hover:text-(--ink)"}`}
+						className={`group flex h-16 min-w-0 flex-auto flex-col items-center justify-center gap-1 rounded-3xl whitespace-nowrap text-xs font-semibold ${sections.length > 5 ? "max-[420px]:text-[0.625rem]" : "max-[359px]:text-[0.625rem]"} focus-visible:-outline-offset-6 ${active === id ? "" : "text-(--soft-ink) hover:text-(--ink)"}`}
 					>
-						<span className={`press relative grid h-8 w-14 place-items-center rounded-md max-[359px]:w-11 ${active === id ? "text-(--on-tonal)" : ""}`}>
+						<span className={`press relative grid h-8 w-full max-w-14 place-items-center rounded-md ${active === id ? "text-(--on-tonal)" : ""}`}>
 							{active === id && <span className="nav-pill absolute inset-0 rounded-md bg-(--tonal)" />}
 							<Icon size={20} strokeWidth={2} className="relative" aria-hidden="true" />
 						</span>

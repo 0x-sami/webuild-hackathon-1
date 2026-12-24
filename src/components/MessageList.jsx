@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import AssistantMessage, { TypingBubble } from "./AssistantMessage";
 import ChatWidget from "./ChatWidget";
 
-function MessageList({ messages, busy, app })
+function MessageList({ messages, busy, retrying, app })
 {
 	const list = useRef(null);
 
@@ -54,7 +54,7 @@ function MessageList({ messages, busy, app })
 					)}
 				</AssistantMessage>
 			)))}
-			{busy && <TypingBubble />}
+			{busy && <TypingBubble retrying={retrying} />}
 		</div>
 	);
 }

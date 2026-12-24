@@ -124,11 +124,15 @@ export function createAssistantServer({
     } catch (error) {
       const providerFailure =
         typeof error?.message === "string" && error.message.startsWith("openrouter_");
+      // Nothing was asked, so the browser can keep trying until this works.
+      const unreachable = error?.message === "openrouter_network_error";
       const status = Number.isInteger(error?.statusCode)
         ? error.statusCode
-        : providerFailure
-          ? 502
-          : 500;
+        : unreachable
+          ? 504
+          : providerFailure
+            ? 502
+            : 500;
       const knownErrors = new Set([
         "invalid_json",
         "request_too_large",
@@ -138,9 +142,11 @@ export function createAssistantServer({
       ]);
       const errorCode = knownErrors.has(error?.message)
         ? error.message
-        : providerFailure
-          ? "ai_completion_failed"
-          : "assistant_unavailable";
+        : unreachable
+          ? "ai_unreachable"
+          : providerFailure
+            ? "ai_completion_failed"
+            : "assistant_unavailable";
       jsonResponse(response, status, publicError(status, errorCode), corsHeaders ?? {});
     }
   });
