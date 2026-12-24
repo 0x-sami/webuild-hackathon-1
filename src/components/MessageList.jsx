@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import AssistantMessage, { TypingBubble } from "./AssistantMessage";
 import ChatWidget from "./ChatWidget";
 
-function MessageList({ messages, busy, onAsk })
+function MessageList({ messages, busy, app })
 {
 	const list = useRef(null);
 
@@ -47,9 +47,11 @@ function MessageList({ messages, busy, onAsk })
 				</p>
 			) : (
 				<AssistantMessage key={i} text={m.text} onGrow={follow}>
-					{m.widgets?.map((widget, j) => (
-						<ChatWidget key={j} widget={widget} onAsk={onAsk} disabled={busy} />
-					))}
+					{m.widgets?.length > 0 && (
+						<div className="appear flex w-[85%] shrink-0 flex-col items-start gap-2 self-start wrap-anywhere">
+							{m.widgets.map((widget, j) => <ChatWidget key={j} widget={widget} app={app} />)}
+						</div>
+					)}
 				</AssistantMessage>
 			)))}
 			{busy && <TypingBubble />}

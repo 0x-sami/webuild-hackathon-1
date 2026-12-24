@@ -7,7 +7,7 @@ const placeholderReply = async () => ({ assistantText: "...", widgets: [] });
 
 const SUGGESTIONS = ["Help me find a club", "What events might I like?", "How do I join a club?"];
 
-function ChatWindow({ onClose, onSend = placeholderReply })
+function ChatWindow({ onClose, onSend = placeholderReply, app })
 {
 	const [messages, setMessages] = useState([]);
 	const [draft, setDraft] = useState("");
@@ -26,7 +26,8 @@ function ChatWindow({ onClose, onSend = placeholderReply })
 		try
 		{
 			const { assistantText, widgets } = await onSend(
-				history.map(({ role, text }) => ({ role, content: text })),
+				// Error messages were never said by Lea.
+				history.filter(({ failed }) => !failed).map(({ role, text, widgets }) => ({ role, content: text, widgets })),
 				{ signal: controller.signal },
 			);
 			reply = { text: assistantText, widgets };
@@ -34,6 +35,7 @@ function ChatWindow({ onClose, onSend = placeholderReply })
 		catch (error)
 		{
 			reply = {
+				failed: true,
 				text: error instanceof Error
 					? error.message
 					: "Couldn't get a reply. Try sending again.",
@@ -61,7 +63,7 @@ function ChatWindow({ onClose, onSend = placeholderReply })
 					<X size={18} strokeWidth={1.5} />
 				</button>
 			</header>
-			<MessageList messages={messages} busy={busy} onAsk={send} />
+			<MessageList messages={messages} busy={busy} app={app} />
 			<ChatInput
 				value={draft}
 				onChange={setDraft}

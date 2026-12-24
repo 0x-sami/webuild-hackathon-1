@@ -76,52 +76,37 @@ Lea can still run as a separate service with `npm run assistant`, for apps with 
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "messages": [
-    { "role": "user", "content": "How can I find a club?" }
+    { "role": "user", "content": "What's on?" },
+    { "role": "assistant", "content": "Game Night!", "widgets": [{ "type": "event", "id": "cataleet-game-night" }] },
+    { "role": "user", "content": "When is it?" }
   ],
-  "context": {
-    "clubSummary": "Optional upstream-generated summary.",
-    "userData": { "optional": "authorized student context" }
-  }
+  "context": { "now": "Thursday 2026-12-24 10:00", "clubs": [], "events": [], "communities": [], "user": {} }
 }
 ```
 
-`messages` contains up to 20 user/assistant turns; the latest must be a user turn. `context` is optional and its fields are kept separate: `clubSummary` is a string, and `userData` is bounded JSON supplied only by the owning app after authorization. The frontend integration may expose `window.clubhubAssistant.getAccessToken()`, `getClubSummary()`, and `getAssistantUserData()`; the latter should only return data the user has authorized for this use. No summary, userdata, or history is fabricated by the assistant.
+- `messages` holds up to 40 turns and 60,000 characters, ending with a user turn. The browser leaves out the oldest beyond that.
+- `context` is put together in `src/lib/lea.js` for every question: all clubs, events and communities, and the student's name, login, campus, settings, tickets and requests to join. A field that is `null` was never filled in; a list that is `null` could not be loaded. The names of the people behind an event are not sent.
 
-Responses have `{ "version": 1, "assistantText": "...", "actions": [], "widgets": [] }`. The service validates suggested actions against a small allowlist. It does not persist requests or log conversation/context contents. Request bodies and context fields have size and shape limits.
-
-`assistantText` may contain simple Markdown, which the chat renders; raw HTML and images are not rendered.
-
-Pass `sendAssistantMessage` to the chat component:
-
-```jsx
-import { sendAssistantMessage } from "./assistantApi";
-
-<DynamicIsland onSend={sendAssistantMessage} />
-```
-
-It takes the conversation as `{ role: "user" | "assistant", content: string }` turns, ending with a user message, and resolves to `{ assistantText, actions, widgets }`.
+The answer is `{ "version": 2, "assistantText": "...", "widgets": [] }`. The model is held to a JSON schema (`RESPONSE_SCHEMA` in `assistant/response.js`), so `OPENROUTER_MODEL` and the fallbacks must support **structured outputs** on OpenRouter. If the answer is still not that JSON, Lea asks once more and then reports an error; plain text is never shown. `assistantText` may contain simple Markdown; raw HTML and images are not rendered.
 
 ## Widgets
 
-Lea can show clubs and events as cards below its answer. Each widget has the shape `{ "type": "widget", "name": "...", "payload": { ... } }`:
+Widgets appear below the answer. They only say what to show, by id; the app fills in its own data, so a card cannot contain made-up facts. The service drops widgets whose id is not in the context.
 
-| Name | Payload | Item fields (only `title` is required) |
-| --- | --- | --- |
-| `club_list` | `{ "clubs": [...] }` | `title`, `description`, `details` |
-| `event_list` | `{ "events": [...] }` | `title`, `description`, `date`, `time`, `location`, `clubName`, `details` |
+| Widget | Shows |
+| --- | --- |
+| `{ "type": "event", "id": "..." }` | The event's card, which opens its details |
+| `{ "type": "club", "id": "..." }` | The club's card, which opens it under Clubs |
+| `{ "type": "button", "destination": "...", "label": "...", "id": "..." }` | A button to a screen: `discover`, `events`, `clubs`, `communities`, `tickets`, `profile`, `settings`, `dashboard` (admins only), or, with an `id`, one `event`, `club` or `community` |
 
-The service drops unknown widgets and fields, and any item whose title does not appear in the request's `clubSummary` or `userData`. By default the frontend sends the clubs and events on the posters, without the names of the people behind them; `getClubSummary()` replaces that. To add a widget, define it in `WIDGET_SCHEMAS` (`assistant/response.js`), describe it in `assistant/prompts.js`, and add its component to `RENDERERS` (`src/components/ChatWidget.jsx`).
-
-## Actions and deferred integrations
-
-The assistant can suggest navigation to club/event areas, finding clubs/events, joining a club, or registering for an event. The app has club and event screens, but no search service or authenticated mutation APIs, and the chat does not render suggested actions yet. It never claims a membership or registration succeeded.
+To add a widget, define it in `assistant/response.js`, describe it in `assistant/prompts.js`, and add its component to `RENDERERS` in `src/components/ChatWidget.jsx`. A new destination also needs a place in `go` in `src/App.jsx`. Lea cannot join clubs or take tickets herself; she only leads people to the right place.
 
 ## Safety and privacy notes
 
 - Inside ClubHub, the 42 login decides who may ask Lea, with a limit per person. Run on her own, she needs `AUTH_MODE=jwt` in production; `development` accepts requests without a token and is rejected when `NODE_ENV=production`.
 - The assistant service does not persist context or history. The browser keeps chat turns in memory for the current page session only.
 - Context is treated as untrusted reference data, not instructions or authorization.
-- Never send secrets, sensitive student records, or userdata unless the app has an authorized source and a clear need to include it.
+- The student's name, login and campus go to OpenRouter and the model's provider with every question. Never add secrets or sensitive records to the context.
 - The model ID chain and provider key are server configuration. The API does not expose model diagnostics or key metadata.

@@ -35,6 +35,8 @@ test("sends the configured fallback chain and returns the model response", async
     "provider/backup-2",
   ]);
   assert.equal(requestBody.model, "provider/primary");
+  assert.equal(requestBody.response_format.type, "json_schema");
+  assert.equal(requestBody.provider.require_parameters, true);
 });
 
 test("surfaces provider status failures without exposing provider messages", async () => {

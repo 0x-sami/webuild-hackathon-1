@@ -1,3 +1,5 @@
+import { RESPONSE_SCHEMA } from "./response.js";
+
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const DEFAULT_MODEL = "deepseek/deepseek-chat";
 
@@ -33,7 +35,10 @@ export async function completeChat(messages, env, fetchImpl = fetch) {
         model: models[0],
         ...(models.length > 1 ? { models } : {}),
         messages,
-        temperature: 0.3,
+        // Only providers that can hold the model to the schema are used.
+        response_format: { type: "json_schema", json_schema: { name: "lea_answer", strict: true, schema: RESPONSE_SCHEMA } },
+        provider: { require_parameters: true },
+        temperature: 0.2,
         max_tokens: 2500,
       }),
       signal: AbortSignal.timeout(30_000),

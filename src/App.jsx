@@ -18,7 +18,8 @@ import SettingsView from "./components/SettingsView";
 import TicketsView from "./components/TicketsView";
 import ViewPanel from "./components/ViewPanel";
 import { loadAccount, logOut, useAccount } from "./lib/account";
-import { refreshClubs, removeEvent, saveEvent, useClubs } from "./lib/clubs";
+import { clubsNow, GENERAL, refreshClubs, removeEvent, saveEvent, useClubs } from "./lib/clubs";
+import { leaContext } from "./lib/lea";
 import { reducedMotion } from "./lib/motion";
 import { blankPoster, loadPosters, ordered, removePosters, savePoster, usePosters } from "./lib/posters";
 import { DEFAULT_SEED, theme } from "./lib/theme";
@@ -55,6 +56,8 @@ function ClubHub({ user })
 	const [view, setView] = useState(user.admin ? "dashboard" : "posters");
 	// The community being read, or null for the list of them.
 	const [room, setRoom] = useState(null);
+	// The club to scroll to, as { club }, when Lea leads to one.
+	const [clubFocus, setClubFocus] = useState(null);
 	const [joined, setJoined] = useState(() => savedTickets(user.id));
 	const [passed, setPassed] = useState([]);
 	const [currentId, setCurrentId] = useState(null);
@@ -131,6 +134,32 @@ function ClubHub({ user })
 	const closeDetails = useCallback(() => setDetailsId(null), []);
 	const openDetails = ({ id }) => setDetailsId(id);
 
+	// Lea gets everything as it is now, including what admins changed since the last refresh.
+	const askLea = async (messages, { signal }) =>
+	{
+		await refreshClubs();
+		const now = clubsNow();
+		const context = leaContext({ ...now, user, joined, general: GENERAL, loaded: now.status === "ready", posters: ordered([...now.posters, ...own]) });
+		return sendAssistantMessage(messages, { signal, context });
+	};
+
+	const select = (id) =>
+	{
+		setView(id);
+		setNotice(null);
+		setClubFocus(null);
+		if (id === "community") setRoom(null);
+	};
+
+	// Opens what a card or button from Lea points at. Destinations are defined in assistant/response.js.
+	const go = (destination, id) =>
+	{
+		if (destination === "event") return setDetailsId(id);
+		select({ discover: "posters", club: "clubs", communities: "community" }[destination] ?? destination);
+		if (destination === "club") setClubFocus({ club: id });
+		if (destination === "community") setRoom(id);
+	};
+
 	const canEdit = (poster) => poster.mine || (user.admin === true && poster.club.name === user.club);
 
 	const create = () =>
@@ -201,7 +230,7 @@ function ClubHub({ user })
 				<EventsView posters={posters} joined={joined} onDetails={openDetails} />
 			</ViewPanel>
 			<ViewPanel open={view === "clubs"} label="Clubs">
-				<ClubsView user={user} clubs={clubs} posters={posters} requests={requests} onDetails={openDetails} onCommunity={(id) => { setRoom(id); setView("community"); }} />
+				<ClubsView focus={clubFocus} user={user} clubs={clubs} posters={posters} requests={requests} onDetails={openDetails} onCommunity={(id) => { setRoom(id); setView("community"); }} />
 			</ViewPanel>
 			<ViewPanel open={view === "community"} label="Communities">
 				<CommunityView clubs={clubs} room={room} onOpen={setRoom} />
@@ -220,15 +249,15 @@ function ClubHub({ user })
 				user={user}
 				active={view}
 				tickets={tickets}
-				onSelect={(id) => { setView(id); setNotice(null); }}
+				onSelect={select}
 				onLogOut={() => logOut().catch((problem) => setNotice({ text: problem.message }))}
 			/>
 
 			<div className="pointer-events-none absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 *:*:pointer-events-auto">
-				<FloatingNav sections={sections} active={view} onSelect={(id) => { setView(id); setNotice(null); if (id === "community") setRoom(null); }} />
+				<FloatingNav sections={sections} active={view} onSelect={select} />
 			</div>
 
-			<DynamicIsland onSend={sendAssistantMessage} notice={notice} poster={handled} onOpen={() => openDetails(handled)} onUndo={undo} />
+			<DynamicIsland onSend={askLea} app={{ clubs, posters, joined, onGo: go }} notice={notice} poster={handled} onOpen={() => openDetails(handled)} onUndo={undo} />
 
 			<ClubDetails
 				poster={details}

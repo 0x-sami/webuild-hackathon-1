@@ -32,8 +32,8 @@ function Notice({ notice: { text, saved }, poster, onOpen, onUndo })
 }
 
 // Lea's button and chat, and where the app says what just happened. `notice` is { text }, or
-// { saved } together with the poster it is about.
-function DynamicIsland({ greeting = "Ask Lea", onSend, notice, poster, onOpen, onUndo })
+// { saved } together with the poster it is about. `app` is what Lea's cards show, and `app.onGo` opens a screen.
+function DynamicIsland({ greeting = "Ask Lea", onSend, app, notice, poster, onOpen, onUndo })
 {
 	const [open, setOpen] = useState(false);
 	// Keeps the last notice readable while the island closes over it.
@@ -94,7 +94,7 @@ function DynamicIsland({ greeting = "Ask Lea", onSend, notice, poster, onOpen, o
 				className="pointer-events-auto relative mx-auto h-[min(100dvh-1.5rem,720px)] max-w-110 overflow-hidden bg-(--surface) text-(--ink)"
 			>
 				<div ref={chat} className="invisible h-full origin-top opacity-0">
-					<ChatWindow onClose={() => setOpen(false)} onSend={onSend} />
+					<ChatWindow onClose={() => setOpen(false)} onSend={onSend} app={{ ...app, onGo: (...place) => { setOpen(false); app.onGo(...place); } }} />
 				</div>
 				<div ref={message} role="status" className="invisible absolute inset-x-0 top-0 mx-auto max-w-90 opacity-0" style={{ height: last?.poster ? 64 : 48 }}>
 					{last && <Notice {...last} onOpen={onOpen} onUndo={onUndo} />}

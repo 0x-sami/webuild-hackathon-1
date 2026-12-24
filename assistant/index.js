@@ -3,10 +3,11 @@ import { pathToFileURL } from "node:url";
 import { authenticateRequest, validateAuthConfiguration } from "./auth.js";
 import { validateChatRequest } from "./contracts.js";
 import { completeChat, isProviderConfigured } from "./llm.js";
-import { assistantPrompt, buildChatMessages } from "./prompts.js";
+import { buildChatMessages } from "./prompts.js";
 import { parseAssistantOutput } from "./response.js";
 
-const MAX_BODY_BYTES = 64 * 1024;
+const MAX_BODY_BYTES = 1024 * 1024;
+const MAX_ATTEMPTS = 2;
 const CHAT_PATH = "/api/v1/chat";
 
 function jsonResponse(response, status, body, corsHeaders = {}) {
@@ -112,10 +113,14 @@ export function createAssistantServer({
         return;
       }
 
-      const messages = buildChatMessages(payload, assistantPrompt());
-      const rawOutput = await complete(messages, env);
-      const answer = parseAssistantOutput(rawOutput, payload.context);
-      jsonResponse(response, 200, { version: 1, ...answer }, corsHeaders ?? {});
+      const messages = buildChatMessages(payload);
+      let answer = null;
+      for (let attempt = 0; !answer && attempt < MAX_ATTEMPTS; attempt += 1) {
+        answer = parseAssistantOutput(await complete(messages, env), payload.context);
+      }
+      // Anything that is not the agreed JSON is an error, never shown as if it were an answer.
+      if (!answer) throw new Error("openrouter_invalid_output");
+      jsonResponse(response, 200, { version: 2, ...answer }, corsHeaders ?? {});
     } catch (error) {
       const providerFailure =
         typeof error?.message === "string" && error.message.startsWith("openrouter_");

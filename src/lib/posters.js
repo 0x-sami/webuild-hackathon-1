@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from "react";
-import { clubsNow } from "./clubs";
 import { DEFAULT_FONT } from "./fonts";
 import { DEFAULT_SEED } from "./theme";
 
@@ -125,17 +124,6 @@ export const blankPoster = () => ({
 	art: { kind: "photo", drawing: "robot", photo: null, shape: "full", x: 50, y: 50, zoom: 1 },
 	hosts: [{ id: newId(), name: "", role: "", photo: null }],
 });
-
-const SUMMARY_LIMIT = 6000;
-
-// Plain-text facts for Lea, which only names clubs and events it has been given. Hosts are left out:
-// people's names have no business being sent to a language model.
-export const clubSummary = () => [`Clubs, each with its community: ${clubsNow().clubs.map(({ club, name }) => `${club} (${name})`).join(", ")}.`, ...[...clubsNow().posters, ...state.posters].map(({ club, event }) =>
-	[
-		`${club.name}: ${club.description} ${club.about}`,
-		`Event: "${event.title}", ${eventDate(event) || "date to be announced"}, ${eventTime(event) || "time to be announced"}, ${event.location || "place to be announced"}. ${event.summary} ${event.details}`,
-	].join(" "),
-)].join("\n").slice(0, SUMMARY_LIMIT);
 
 const format = (options) =>
 {
